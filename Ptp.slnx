@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/Ptp.Api/Ptp.Api.csproj" />
+  <Project Path="src/Ptp.Business/Ptp.Business.csproj" />
+  <Project Path="src/Ptp.Data/Ptp.Data.csproj" />
+  <Project Path="tests/Ptp.Tests/Ptp.Tests.csproj" />
+</Solution>

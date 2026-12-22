@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="Name" xml:space="preserve">
+    <value>Name is required.</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Description is required.</value>
+  </data>
+  <data name="CountryId" xml:space="preserve">
+    <value>Country is required.</value>
+  </data>
+  <data name="StartDate" xml:space="preserve">
+    <value>Start date is required.</value>
+  </data>
+  <data name="EndDate" xml:space="preserve">
+    <value>End date must be greater than Start date.</value>
+  </data>
+  <data name="DurationMustBePositive" xml:space="preserve">
+    <value>Value must be greater than 0.</value>
+  </data>
+  <data name="DurationInvalid" xml:space="preserve">
+    <value>Value is invalid.</value>
+  </data>
+  <data name="DurationDay" xml:space="preserve">
+    <value>Day does not match with Start date and End date.</value>
+  </data>
+  <data name="DurationNight" xml:space="preserve">
+    <value>Night does not match with Start date and End date.</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Status is required.</value>
+  </data>
+  <data name="RequiredSummary" xml:space="preserve">
+    <value>Please fill all required fields.</value>
+  </data>
+  <data name="InvalidCountry" xml:space="preserve">
+    <value>Select an existing country.</value>
+  </data>
+  <data name="InvalidPlaces" xml:space="preserve">
+    <value>Select places in the chosen country.</value>
+  </data>
+  <data name="InvalidCurrency" xml:space="preserve">
+    <value>Select an existing currency.</value>
+  </data>
+  <data name="InvalidStatus" xml:space="preserve">
+    <value>Select a valid status.</value>
+  </data>
+  <data name="NameTooLong" xml:space="preserve">
+    <value>Name cannot exceed 200 characters.</value>
+  </data>
+  <data name="DescriptionTooLong" xml:space="preserve">
+    <value>Description cannot exceed 2000 characters.</value>
+  </data>
+  <data name="InvalidAmount" xml:space="preserve">
+    <value>Amount can have up to 16 digits before the decimal point and 2 after it.</value>
+  </data>
+  <data name="RowVersion" xml:space="preserve">
+    <value>The journey version is missing or invalid. Reload the journey and try again.</value>
+  </data>
+</root>

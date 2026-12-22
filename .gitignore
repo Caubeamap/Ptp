@@ -1,0 +1,38 @@
+# Visual Studio and local IDE settings
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# .NET builds, test results and publish output
+[Bb]in/
+[Oo]bj/
+[Tt]est[Rr]esults/
+artifacts/
+publish/
+*.trx
+*.coverage
+*.coveragexml
+*.log
+
+# Machine-specific settings and credentials
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+appsettings.*.Local.json
+secrets.json
+*.pfx
+*.p12
+*.key
+*.pem
+*.pubxml
+
+# Local SQL Server files and backups
+*.mdf
+*.ndf
+*.ldf
+*.bak
+*.bacpac

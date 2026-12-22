@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="Unexpected" xml:space="preserve">
+    <value>Désolé. Un problème est survenu. Veuillez contacter l'administrateur ou revenir à la page d'accueil.</value>
+  </data>
+  <data name="JourneyNotFound" xml:space="preserve">
+    <value>Ce voyage n'existe plus.</value>
+  </data>
+  <data name="JourneyConflict" xml:space="preserve">
+    <value>Un autre utilisateur a modifié ce voyage. Rechargez-le avant d'enregistrer vos modifications.</value>
+  </data>
+</root>

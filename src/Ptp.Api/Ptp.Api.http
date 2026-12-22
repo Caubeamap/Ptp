@@ -1,0 +1,56 @@
+@Ptp.Api_HostAddress = https://localhost:7096
+@countryId = 3
+
+### BR-007 - Get countries
+GET {{Ptp.Api_HostAddress}}/api/countries
+Accept: application/json
+
+### BR-007 - Set countryId above to an ID from the first response
+GET {{Ptp.Api_HostAddress}}/api/countries/{{countryId}}/places
+Accept: application/json
+
+### BR-008 - Missing required fields (400, no data saved)
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{}
+
+### BR-008 - Create a journey (201, saves a new row on each request)
+# IDs from the local seed: Japan, Kyoto, Tokyo and JPY.
+# @name createJourney
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Visit Kyoto and Tokyo.",
+  "countryId": 3,
+  "placeIds": [7, 9],
+  "startDate": "2027-01-10",
+  "endDate": "2027-01-12",
+  "currencyId": 3,
+  "amount": 85000,
+  "status": "Planning"
+}
+
+### BR-010 - Load the journey created above for editing
+# @name editJourney
+GET {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
+Accept: application/json
+
+### BR-011 - Update the journey. Repeat without another GET to test a conflict (409).
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{editJourney.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Kyoto by train",
+  "description": "Visit Kyoto.",
+  "countryId": 3,
+  "placeIds": [7],
+  "startDate": "2027-01-10",
+  "endDate": "2027-01-12",
+  "currencyId": 3,
+  "amount": 65000,
+  "status": "Planning",
+  "rowVersion": "{{editJourney.response.body.$.rowVersion}}"
+}
