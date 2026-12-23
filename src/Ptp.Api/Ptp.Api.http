@@ -19,6 +19,10 @@ Accept: application/json
 GET {{Ptp.Api_HostAddress}}/api/countries/0/places
 Accept: application/json
 
+### A04 | 200 | Currencies ordered by code (CHF, EUR, JPY, USD, VND)
+GET {{Ptp.Api_HostAddress}}/api/currencies
+Accept: application/json
+
 ### B01 | 201 | BR-006, BR-008 | Create one journey with two places
 # Expect a Location header, id, rowVersion, durationDay = 3 and durationNight = 2.
 # @name createJourney
@@ -216,6 +220,7 @@ Content-Type: application/json
 }
 
 ### C03 | 400 | BR-003 | EndDate equals StartDate
+# Expect "Please correct the invalid fields." and an EndDate error.
 POST {{Ptp.Api_HostAddress}}/api/journeys
 Content-Type: application/json
 
@@ -304,7 +309,7 @@ Content-Type: application/json
 }
 
 ### C09 | 400 | Several validation errors in a single response
-# Expect Name, EndDate, Duration and Amount together.
+# Expect "Please fill all required fields." and Name, EndDate, Duration and Amount together.
 POST {{Ptp.Api_HostAddress}}/api/journeys
 Content-Type: application/json
 
@@ -436,6 +441,20 @@ Content-Type: application/json
   "startDate": "2027-01-10",
   "status": "Planning",
   "placeIds": [{{kyotoId}}, "Tokyo"]
+}
+
+### C19 | 400 | Invalid date and unknown country in the same response
+# Expect both EndDate and CountryId under errors.
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": 0,
+  "startDate": "2027-01-10",
+  "endDate": "2027-01-09",
+  "status": "Planning"
 }
 
 ### D01 | 404 | BR-010 | Journey does not exist

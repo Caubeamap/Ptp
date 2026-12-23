@@ -26,5 +26,14 @@ namespace Ptp.Business.Services {
                 Name = place.Name
             }).ToList();
         }
+
+        public async Task<List<CurrencyDto>> GetCurrenciesAsync() {
+            var currencies = await m_lookupRepository.GetCurrenciesAsync();
+
+            return currencies.Select(currency => new CurrencyDto {
+                Id = currency.Id,
+                Code = currency.Code
+            }).ToList();
+        }
     }
 }

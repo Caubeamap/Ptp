@@ -15,8 +15,9 @@ namespace Ptp.Business.Validation {
         private static readonly ResourceManager s_messages = new ResourceManager(typeof(JourneyValidator));
 
         // Also fills in the default duration when both values are missing and the dates are valid.
-        public static Dictionary<string, string> Validate(JourneyRequest request) {
+        private static Dictionary<string, string> Validate(JourneyRequest request, out bool hasMissingFields) {
             var errors = ValidateRequiredFields(request);
+            hasMissingFields = errors.Count > 0;
             ValidateDuration(request, errors);
             ValidateDates(request, errors);
             ValidateStorageLimits(request, errors);
@@ -30,31 +31,24 @@ namespace Ptp.Business.Validation {
 
         public static async Task ValidateForSaveAsync(JourneyRequest request, ILookupRepository lookupRepository) {
             request.PlaceIds = request.PlaceIds?.Distinct().ToArray() ?? Array.Empty<int>();
-            var errors = Validate(request);
-            if (errors.Count > 0) {
-                throw new JourneyValidationException(GetMessage("RequiredSummary"), errors);
-            }
+            var errors = Validate(request, out var hasMissingFields);
 
-            var countryId = request.CountryId!.Value;
-            var countryExists = await lookupRepository.CountryExistsAsync(countryId);
-            if (!countryExists) {
-                AddError(errors, nameof(request.CountryId), "InvalidCountry");
-            } else if (request.PlaceIds.Length > 0) {
-                var validPlaces = await lookupRepository.PlacesBelongToCountryAsync(countryId, request.PlaceIds);
-                if (!validPlaces) {
+            if (request.CountryId is int countryId) {
+                if (!await lookupRepository.CountryExistsAsync(countryId)) {
+                    AddError(errors, nameof(request.CountryId), "InvalidCountry");
+                } else if (request.PlaceIds.Length > 0
+                    && !await lookupRepository.PlacesBelongToCountryAsync(countryId, request.PlaceIds)) {
                     AddError(errors, nameof(request.PlaceIds), "InvalidPlaces");
                 }
             }
 
-            if (request.CurrencyId != null) {
-                var currencyExists = await lookupRepository.CurrencyExistsAsync(request.CurrencyId.Value);
-                if (!currencyExists) {
-                    AddError(errors, nameof(request.CurrencyId), "InvalidCurrency");
-                }
+            if (request.CurrencyId is int currencyId && !await lookupRepository.CurrencyExistsAsync(currencyId)) {
+                AddError(errors, nameof(request.CurrencyId), "InvalidCurrency");
             }
 
             if (errors.Count > 0) {
-                throw new JourneyValidationException(GetMessage("RequiredSummary"), errors);
+                var summaryKey = hasMissingFields ? "RequiredSummary" : "InvalidSummary";
+                throw new JourneyValidationException(GetMessage(summaryKey), errors);
             }
         }
 

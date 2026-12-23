@@ -45,6 +45,9 @@
   <data name="RequiredSummary" xml:space="preserve">
     <value>Veuillez remplir tous les champs obligatoires</value>
   </data>
+  <data name="InvalidSummary" xml:space="preserve">
+    <value>Veuillez corriger les champs non valides.</value>
+  </data>
   <data name="InvalidCountry" xml:space="preserve">
     <value>Sélectionnez un pays existant.</value>
   </data>

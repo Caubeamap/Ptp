@@ -26,6 +26,13 @@ namespace Ptp.Data.Repositories {
                 .ToListAsync();
         }
 
+        public Task<List<Currency>> GetCurrenciesAsync() {
+            return m_dbContext.Currencies
+                .AsNoTracking()
+                .OrderBy(currency => currency.Code)
+                .ToListAsync();
+        }
+
         public Task<bool> CountryExistsAsync(int countryId) {
             return m_dbContext.Countries.AnyAsync(country => country.Id == countryId);
         }
