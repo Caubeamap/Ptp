@@ -67,28 +67,20 @@ namespace Ptp.Business.Services {
         public async Task<JourneyDetailsDto> UpdateAsync(int id, UpdateJourneyRequestDto request) {
             await JourneyValidator.ValidateForSaveAsync(request, m_lookupRepository);
             var journey = await GetJourneyAsync(id, trackChanges: true);
-            ApplyFields(journey, request);
 
-            var placeIds = request.PlaceIds!;
-            var existingPlaceIds = journey.JourneyPlaces.Select(link => link.PlaceId).ToHashSet();
-            var placesChanged = !existingPlaceIds.SetEquals(placeIds);
+            // Reject stale requests even when the submitted values match the current journey.
+            if (!journey.RowVersion.SequenceEqual(request.RowVersion!)) {
+                throw new JourneyConcurrentUpdateException(id);
+            }
+
+            ApplyFields(journey, request);
+            var placesChanged = UpdatePlaces(journey, request.PlaceIds!);
+            if (placesChanged) {
+                m_journeyRepository.EnsureVersionCheck(journey);
+            }
 
             try {
-                var hasChanges = m_journeyRepository.PrepareUpdate(journey, request.RowVersion!, placesChanged);
-                if (!hasChanges) {
-                    return ToDetailsDto(journey);
-                }
-
-                // Check the version before changing links. Both saves commit together.
-                await using var transaction = await m_journeyRepository.BeginTransactionAsync();
                 await m_journeyRepository.SaveChangesAsync();
-
-                if (placesChanged) {
-                    UpdatePlaces(journey, placeIds);
-                    await m_journeyRepository.SaveChangesAsync();
-                }
-
-                await transaction.CommitAsync();
             } catch (DbUpdateConcurrencyException exception) {
                 if (!await m_journeyRepository.ExistsAsync(id)) {
                     throw new JourneyNotFoundException(id, exception);
@@ -122,17 +114,22 @@ namespace Ptp.Business.Services {
             journey.Status = Enum.Parse<JourneyStatus>(request.Status!, ignoreCase: true);
         }
 
-        private static void UpdatePlaces(Journey journey, int[] placeIds) {
+        private static bool UpdatePlaces(Journey journey, int[] placeIds) {
+            var changed = false;
             foreach (var link in journey.JourneyPlaces.ToList()) {
                 if (!placeIds.Contains(link.PlaceId)) {
                     journey.JourneyPlaces.Remove(link);
+                    changed = true;
                 }
             }
 
             var existingIds = journey.JourneyPlaces.Select(link => link.PlaceId);
             foreach (var placeId in placeIds.Except(existingIds)) {
                 journey.JourneyPlaces.Add(new JourneyPlace { PlaceId = placeId });
+                changed = true;
             }
+
+            return changed;
         }
 
         private static JourneyListItemDto ToListItemDto(Journey journey) {

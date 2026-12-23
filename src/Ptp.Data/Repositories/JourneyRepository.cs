@@ -1,6 +1,5 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using Ptp.Data.Entities;
 
 namespace Ptp.Data.Repositories {
@@ -48,28 +47,12 @@ namespace Ptp.Data.Repositories {
             m_dbContext.Journeys.Add(journey);
         }
 
-        public bool PrepareUpdate(Journey journey, byte[] rowVersion, bool placesChanged) {
-            // A stale request must still fail even when there is nothing to save.
-            if (!journey.RowVersion.SequenceEqual(rowVersion)) {
-                throw new DbUpdateConcurrencyException($"Journey {journey.Id} was modified by another user.");
-            }
-
+        public void EnsureVersionCheck(Journey journey) {
+            // Changes to JOURNEY_PLACE alone do not check or refresh JOURNEY.RowVersion.
             var entry = m_dbContext.Entry(journey);
-            if (entry.State == EntityState.Unchanged && !placesChanged) {
-                return false;
-            }
-
-            // Force a version check on JOURNEY even when only its places change.
             if (entry.State == EntityState.Unchanged) {
                 entry.Property(item => item.Name).IsModified = true;
             }
-
-            entry.Property(item => item.RowVersion).OriginalValue = rowVersion;
-            return true;
-        }
-
-        public Task<IDbContextTransaction> BeginTransactionAsync() {
-            return m_dbContext.Database.BeginTransactionAsync();
         }
 
         public Task SaveChangesAsync() {
