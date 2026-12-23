@@ -1,13 +1,24 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Ptp.Business.Dtos;
 using Ptp.Business.Exceptions;
 using Ptp.Business.Validation;
 using Ptp.Data.Entities;
-using Ptp.Data.Models;
 using Ptp.Data.Repositories;
 
 namespace Ptp.Business.Services {
     public class JourneyService : IJourneyService {
+        private static readonly Dictionary<string, Expression<Func<Journey, object?>>> s_sortKeys = new() {
+            ["name"] = journey => journey.Name,
+            ["description"] = journey => journey.Description,
+            ["country"] = journey => journey.Country!.Name,
+            ["startDate"] = journey => journey.StartDate,
+            ["endDate"] = journey => journey.EndDate,
+            ["currency"] = journey => journey.Currency == null ? null : journey.Currency.Code,
+            ["amount"] = journey => journey.Amount,
+            ["status"] = journey => journey.Status
+        };
+
         private readonly IJourneyRepository m_journeyRepository;
         private readonly ILookupRepository m_lookupRepository;
 
@@ -17,20 +28,23 @@ namespace Ptp.Business.Services {
         }
 
         public async Task<JourneyPageDto> GetListAsync(JourneySearchDto search) {
-            JourneyValidator.ValidateSearch(search);
-            var page = await m_journeyRepository.GetListAsync(new JourneySearch {
+            JourneyValidator.ValidateSearch(search, s_sortKeys.Keys);
+            var page = new JourneyPageDto {
                 Page = search.Page,
                 PageSize = search.PageSize,
-                SortBy = search.SortBy,
-                Direction = search.Direction
-            });
-
-            return new JourneyPageDto {
-                Items = page.Items.Select(ToListItemDto).ToList(),
-                TotalCount = page.TotalCount,
-                Page = page.Page,
-                PageSize = page.PageSize
+                TotalCount = await m_journeyRepository.CountAsync()
             };
+
+            var offset = (long)(search.Page - 1) * search.PageSize;
+            if (offset >= page.TotalCount) {
+                return page;
+            }
+
+            var sortKey = s_sortKeys[search.SortBy];
+            var descending = search.Direction == "desc";
+            var journeys = await m_journeyRepository.GetPageAsync(sortKey, descending, (int)offset, search.PageSize);
+            page.Items = journeys.Select(ToListItemDto).ToList();
+            return page;
         }
 
         public async Task<JourneyDetailsDto> GetByIdAsync(int id) {
@@ -121,19 +135,19 @@ namespace Ptp.Business.Services {
             }
         }
 
-        private static JourneyListItemDto ToListItemDto(JourneyListItem item) {
+        private static JourneyListItemDto ToListItemDto(Journey journey) {
             return new JourneyListItemDto {
-                Id = item.Id,
-                Name = item.Name,
-                Description = item.Description,
-                CountryName = item.CountryName,
-                CountryCode = item.CountryCode,
-                StartDate = item.StartDate,
-                EndDate = item.EndDate,
-                CurrencyCode = item.CurrencyCode,
-                Amount = item.Amount,
-                Status = item.Status.ToString(),
-                RowVersion = item.RowVersion
+                Id = journey.Id,
+                Name = journey.Name,
+                Description = journey.Description,
+                CountryName = journey.Country!.Name,
+                CountryCode = journey.Country.Code,
+                StartDate = journey.StartDate,
+                EndDate = journey.EndDate,
+                CurrencyCode = journey.Currency?.Code,
+                Amount = journey.Amount,
+                Status = journey.Status.ToString(),
+                RowVersion = journey.RowVersion
             };
         }
 

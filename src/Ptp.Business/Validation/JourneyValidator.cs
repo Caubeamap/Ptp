@@ -17,7 +17,7 @@ namespace Ptp.Business.Validation {
         private static readonly ResourceManager s_messages = new ResourceManager(typeof(JourneyValidator));
         private static readonly string[] s_statusNames = Enum.GetNames<JourneyStatus>();
 
-        public static void ValidateSearch(JourneySearchDto search) {
+        public static void ValidateSearch(JourneySearchDto search, IEnumerable<string> sortableColumns) {
             var errors = new Dictionary<string, string>();
             if (search.Page < 1) {
                 AddError(errors, nameof(search.Page));
@@ -27,8 +27,7 @@ namespace Ptp.Business.Validation {
                 AddError(errors, nameof(search.PageSize));
             }
 
-            if (search.SortBy is not ("name" or "description" or "country" or "startDate" or
-                "endDate" or "currency" or "amount" or "status")) {
+            if (string.IsNullOrEmpty(search.SortBy) || !sortableColumns.Contains(search.SortBy)) {
                 AddError(errors, nameof(search.SortBy));
             }
 

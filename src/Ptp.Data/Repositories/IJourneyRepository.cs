@@ -1,10 +1,12 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore.Storage;
 using Ptp.Data.Entities;
-using Ptp.Data.Models;
 
 namespace Ptp.Data.Repositories {
     public interface IJourneyRepository {
-        Task<JourneyPage> GetListAsync(JourneySearch search);
+        Task<int> CountAsync();
+        Task<List<Journey>> GetPageAsync(Expression<Func<Journey, object?>> sortKey, bool descending,
+            int offset, int pageSize);
         Task<Journey?> FindByIdAsync(int id, bool trackChanges);
         Task<bool> ExistsAsync(int id);
         void Add(Journey journey);
