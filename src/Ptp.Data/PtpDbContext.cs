@@ -114,7 +114,7 @@ namespace Ptp.Data {
             builder.HasOne(journey => journey.Country)
                 .WithMany(country => country.Journeys)
                 .HasForeignKey(journey => journey.CountryId)
-                .OnDelete(DeleteBehavior.NoAction);
+                .OnDelete(DeleteBehavior.ClientNoAction);
 
             // Keep the optional CurrencyId intact so SQL Server can reject deletion of a currency in use.
             builder.HasOne(journey => journey.Currency)
