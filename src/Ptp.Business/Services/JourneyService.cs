@@ -41,8 +41,8 @@ namespace Ptp.Business.Services {
             }
 
             var sortKey = s_sortKeys[search.SortBy];
-            var descending = search.Direction == "desc";
-            var journeys = await m_journeyRepository.GetPageAsync(sortKey, descending, (int)offset, search.PageSize);
+            var isDescending = search.Direction == "desc";
+            var journeys = await m_journeyRepository.GetPageAsync(sortKey, isDescending, (int)offset, search.PageSize);
             page.Items = journeys.Select(ToListItemDto).ToList();
             return page;
         }
@@ -57,7 +57,7 @@ namespace Ptp.Business.Services {
 
             var journey = new Journey();
             ApplyFields(journey, request);
-            UpdatePlaces(journey, request.PlaceIds!);
+            UpdateJourneyPlaces(journey, request.PlaceIds!);
 
             m_journeyRepository.Add(journey);
             await m_journeyRepository.SaveChangesAsync();
@@ -74,9 +74,9 @@ namespace Ptp.Business.Services {
             }
 
             ApplyFields(journey, request);
-            var placesChanged = UpdatePlaces(journey, request.PlaceIds!);
-            if (placesChanged) {
-                m_journeyRepository.EnsureVersionCheck(journey);
+            var journeyPlacesChanged = UpdateJourneyPlaces(journey, request.PlaceIds!);
+            if (journeyPlacesChanged) {
+                m_journeyRepository.MarkJourneyForUpdate(journey);
             }
 
             try {
@@ -114,7 +114,7 @@ namespace Ptp.Business.Services {
             journey.Status = Enum.Parse<JourneyStatus>(request.Status!, ignoreCase: true);
         }
 
-        private static bool UpdatePlaces(Journey journey, int[] placeIds) {
+        private static bool UpdateJourneyPlaces(Journey journey, int[] placeIds) {
             var changed = false;
             foreach (var link in journey.JourneyPlaces.ToList()) {
                 if (!placeIds.Contains(link.PlaceId)) {
@@ -123,8 +123,8 @@ namespace Ptp.Business.Services {
                 }
             }
 
-            var existingIds = journey.JourneyPlaces.Select(link => link.PlaceId);
-            foreach (var placeId in placeIds.Except(existingIds)) {
+            var existingPlaceIds = journey.JourneyPlaces.Select(link => link.PlaceId);
+            foreach (var placeId in placeIds.Except(existingPlaceIds)) {
                 journey.JourneyPlaces.Add(new JourneyPlace { PlaceId = placeId });
                 changed = true;
             }

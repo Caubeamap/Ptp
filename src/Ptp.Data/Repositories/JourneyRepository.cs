@@ -14,14 +14,14 @@ namespace Ptp.Data.Repositories {
             return m_dbContext.Journeys.CountAsync();
         }
 
-        public Task<List<Journey>> GetPageAsync(Expression<Func<Journey, object?>> sortKey, bool descending,
+        public Task<List<Journey>> GetPageAsync(Expression<Func<Journey, object?>> sortKey, bool isDescending,
             int offset, int pageSize) {
             var query = m_dbContext.Journeys
                 .AsNoTracking()
                 .Include(journey => journey.Country)
                 .Include(journey => journey.Currency);
 
-            var sorted = descending ? query.OrderByDescending(sortKey) : query.OrderBy(sortKey);
+            var sorted = isDescending ? query.OrderByDescending(sortKey) : query.OrderBy(sortKey);
             return sorted
                 .ThenBy(journey => journey.Id)
                 .Skip(offset)
@@ -47,7 +47,7 @@ namespace Ptp.Data.Repositories {
             m_dbContext.Journeys.Add(journey);
         }
 
-        public void EnsureVersionCheck(Journey journey) {
+        public void MarkJourneyForUpdate(Journey journey) {
             // Changes to JOURNEY_PLACE alone do not check or refresh JOURNEY.RowVersion.
             var entry = m_dbContext.Entry(journey);
             if (entry.State == EntityState.Unchanged) {

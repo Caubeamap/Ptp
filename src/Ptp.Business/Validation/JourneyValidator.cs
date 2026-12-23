@@ -106,13 +106,13 @@ namespace Ptp.Business.Validation {
         private static Dictionary<string, string> ValidateRequiredFields(JourneyRequestDto request) {
             var errors = new Dictionary<string, string>();
 
-            var nameMissing = string.IsNullOrWhiteSpace(request.Name);
-            if (nameMissing) {
+            var isNameMissing = string.IsNullOrWhiteSpace(request.Name);
+            if (isNameMissing) {
                 AddError(errors, nameof(request.Name));
             }
 
-            var descriptionMissing = string.IsNullOrWhiteSpace(request.Description);
-            if (descriptionMissing) {
+            var isDescriptionMissing = string.IsNullOrWhiteSpace(request.Description);
+            if (isDescriptionMissing) {
                 AddError(errors, nameof(request.Description));
             }
 

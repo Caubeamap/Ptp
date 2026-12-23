@@ -24,20 +24,20 @@ namespace Ptp.Data {
         }
 
         private static void ConfigureCountry(ModelBuilder modelBuilder) {
-            var country = modelBuilder.Entity<Country>();
+            var builder = modelBuilder.Entity<Country>();
 
-            country.ToTable("COUNTRY");
+            builder.ToTable("COUNTRY");
 
-            country.HasKey(country => country.Id);
+            builder.HasKey(country => country.Id);
 
-            country.Property(country => country.Code)
+            builder.Property(country => country.Code)
                 .HasColumnType("char(2)")
                 .IsRequired();
 
-            country.HasIndex(country => country.Code)
+            builder.HasIndex(country => country.Code)
                 .IsUnique();
 
-            country.Property(country => country.Name)
+            builder.Property(country => country.Name)
                 .HasMaxLength(100)
                 .IsRequired();
         }
