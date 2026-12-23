@@ -68,3 +68,20 @@ Content-Type: application/json
 ### 404 notfound
 GET {{Ptp.Api_HostAddress}}/api/journeys/11
 Accept: application/json
+
+### US02 - BR-013 | 200 | First 5 journeys by start date ascending
+GET {{Ptp.Api_HostAddress}}/api/journeys
+Accept: application/json
+
+### BR-013 | 200 | Second page in the same order
+GET {{Ptp.Api_HostAddress}}/api/journeys?page=2&pageSize=5
+Accept: application/json
+
+### BR-013 | 200 | Highest amounts first
+# sortBy: name, description, country, startDate, endDate, currency, amount, status
+GET {{Ptp.Api_HostAddress}}/api/journeys?page=1&pageSize=5&sortBy=amount&direction=desc
+Accept: application/json
+
+### BR-013 | 400 | All four query parameters are invalid
+GET {{Ptp.Api_HostAddress}}/api/journeys?page=0&pageSize=101&sortBy=id&direction=up
+Accept: application/json

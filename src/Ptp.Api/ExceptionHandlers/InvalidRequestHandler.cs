@@ -6,7 +6,7 @@ namespace Ptp.Api.ExceptionHandlers {
         private const string JSON_PATH_PREFIX = "$.";
         private static readonly ResourceManager s_messages = new ResourceManager(typeof(InvalidRequestHandler));
 
-        // ASP.NET Core detects invalid JSON values before the controller runs.
+        // ASP.NET Core detects invalid query and JSON values before the controller runs.
         public static IActionResult CreateResponse(ActionContext context) {
             var errors = new Dictionary<string, string>();
             foreach (var entry in context.ModelState) {
@@ -14,7 +14,7 @@ namespace Ptp.Api.ExceptionHandlers {
                     continue;
                 }
 
-                var field = GetFieldName(entry.Key);
+                var field = HttpMethods.IsGet(context.HttpContext.Request.Method) ? entry.Key : GetFieldName(entry.Key);
                 if (field.Length > 0) {
                     errors[field] = s_messages.GetString("InvalidValue")!;
                 }

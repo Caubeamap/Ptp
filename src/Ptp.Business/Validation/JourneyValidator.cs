@@ -1,6 +1,7 @@
 using System.Resources;
 using Ptp.Business.Dtos;
 using Ptp.Business.Exceptions;
+using Ptp.Data.Models;
 using Ptp.Data.Repositories;
 
 namespace Ptp.Business.Validation {
@@ -11,8 +12,33 @@ namespace Ptp.Business.Validation {
         private const decimal MAX_AMOUNT = 9999999999999999.99m;
         private const int AMOUNT_SCALE = 2;
         private const int ROW_VERSION_LENGTH = 8;
+        private const int MAX_PAGE_SIZE = 100;
 
         private static readonly ResourceManager s_messages = new ResourceManager(typeof(JourneyValidator));
+
+        public static void ValidateSearch(JourneySearch search) {
+            var errors = new Dictionary<string, string>();
+            if (search.Page < 1) {
+                AddError(errors, nameof(search.Page));
+            }
+
+            if (search.PageSize < 1 || search.PageSize > MAX_PAGE_SIZE) {
+                AddError(errors, nameof(search.PageSize));
+            }
+
+            if (search.SortBy is not ("name" or "description" or "country" or "startDate" or
+                "endDate" or "currency" or "amount" or "status")) {
+                AddError(errors, nameof(search.SortBy));
+            }
+
+            if (search.Direction is not ("asc" or "desc")) {
+                AddError(errors, nameof(search.Direction));
+            }
+
+            if (errors.Count > 0) {
+                throw new JourneyValidationException(GetMessage("InvalidSummary"), errors);
+            }
+        }
 
         // Also fills in the default duration when both values are missing and the dates are valid.
         private static Dictionary<string, string> Validate(JourneyRequest request, out bool hasMissingFields) {

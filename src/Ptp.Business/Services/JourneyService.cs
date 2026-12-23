@@ -3,6 +3,7 @@ using Ptp.Business.Dtos;
 using Ptp.Business.Exceptions;
 using Ptp.Business.Validation;
 using Ptp.Data.Entities;
+using Ptp.Data.Models;
 using Ptp.Data.Repositories;
 
 namespace Ptp.Business.Services {
@@ -13,6 +14,11 @@ namespace Ptp.Business.Services {
         public JourneyService(IJourneyRepository journeyRepository, ILookupRepository lookupRepository) {
             m_journeyRepository = journeyRepository;
             m_lookupRepository = lookupRepository;
+        }
+
+        public Task<JourneyPage> GetListAsync(JourneySearch search) {
+            JourneyValidator.ValidateSearch(search);
+            return m_journeyRepository.GetListAsync(search);
         }
 
         public async Task<JourneyDetails> GetByIdAsync(int id) {

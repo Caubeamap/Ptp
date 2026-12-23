@@ -72,4 +72,16 @@
   <data name="RowVersion" xml:space="preserve">
     <value>La version du voyage est absente ou incorrecte. Rechargez le voyage et réessayez.</value>
   </data>
+  <data name="Page" xml:space="preserve">
+    <value>Le numéro de page doit être supérieur ou égal à 1.</value>
+  </data>
+  <data name="PageSize" xml:space="preserve">
+    <value>Le nombre de voyages par page doit être compris entre 1 et 100.</value>
+  </data>
+  <data name="SortBy" xml:space="preserve">
+    <value>Choisissez une colonne de la liste des voyages pour le tri.</value>
+  </data>
+  <data name="Direction" xml:space="preserve">
+    <value>Le sens du tri doit être asc ou desc.</value>
+  </data>
 </root>

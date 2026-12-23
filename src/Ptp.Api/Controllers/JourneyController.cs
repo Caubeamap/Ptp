@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Ptp.Business.Dtos;
 using Ptp.Business.Services;
+using Ptp.Data.Models;
 
 namespace Ptp.Api.Controllers {
     [ApiController]
@@ -10,6 +11,14 @@ namespace Ptp.Api.Controllers {
 
         public JourneyController(IJourneyService journeyService) {
             m_journeyService = journeyService;
+        }
+
+        [HttpGet]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<ActionResult<JourneyPage>> GetList([FromQuery] JourneySearch search) {
+            var page = await m_journeyService.GetListAsync(search);
+            return Ok(page);
         }
 
         [HttpGet("{id:int}")]
