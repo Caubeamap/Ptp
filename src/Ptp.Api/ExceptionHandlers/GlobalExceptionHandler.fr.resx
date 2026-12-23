@@ -18,7 +18,7 @@
   <data name="JourneyNotFound" xml:space="preserve">
     <value>Ce voyage n'existe plus.</value>
   </data>
-  <data name="JourneyConflict" xml:space="preserve">
+  <data name="JourneyConcurrentUpdate" xml:space="preserve">
     <value>Un autre utilisateur a modifié ce voyage. Rechargez-le avant d'enregistrer vos modifications.</value>
   </data>
 </root>

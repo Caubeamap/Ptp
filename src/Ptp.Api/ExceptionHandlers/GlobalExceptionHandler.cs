@@ -26,9 +26,9 @@ namespace Ptp.Api.ExceptionHandlers {
             if (exception is JourneyNotFoundException) {
                 context.Response.StatusCode = StatusCodes.Status404NotFound;
                 messageKey = "JourneyNotFound";
-            } else if (exception is JourneyConflictException) {
+            } else if (exception is JourneyConcurrentUpdateException) {
                 context.Response.StatusCode = StatusCodes.Status409Conflict;
-                messageKey = "JourneyConflict";
+                messageKey = "JourneyConcurrentUpdate";
             } else {
                 m_logger.LogError(exception, "Unexpected request error. Trace ID: {TraceId}", context.TraceIdentifier);
                 context.Response.StatusCode = StatusCodes.Status500InternalServerError;

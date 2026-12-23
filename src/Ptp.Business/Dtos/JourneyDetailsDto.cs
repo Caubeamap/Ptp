@@ -1,7 +1,5 @@
-using Ptp.Data.Entities;
-
 namespace Ptp.Business.Dtos {
-    public class JourneyDetails {
+    public class JourneyDetailsDto {
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
@@ -13,7 +11,7 @@ namespace Ptp.Business.Dtos {
         public int? DurationNight { get; set; }
         public int? CurrencyId { get; set; }
         public decimal? Amount { get; set; }
-        public JourneyStatus Status { get; set; }
+        public string Status { get; set; } = string.Empty;
         public byte[] RowVersion { get; set; } = Array.Empty<byte>();
     }
 }

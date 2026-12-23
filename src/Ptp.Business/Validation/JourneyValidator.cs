@@ -1,7 +1,7 @@
 using System.Resources;
 using Ptp.Business.Dtos;
 using Ptp.Business.Exceptions;
-using Ptp.Data.Models;
+using Ptp.Data.Entities;
 using Ptp.Data.Repositories;
 
 namespace Ptp.Business.Validation {
@@ -15,8 +15,9 @@ namespace Ptp.Business.Validation {
         private const int MAX_PAGE_SIZE = 100;
 
         private static readonly ResourceManager s_messages = new ResourceManager(typeof(JourneyValidator));
+        private static readonly string[] s_statusNames = Enum.GetNames<JourneyStatus>();
 
-        public static void ValidateSearch(JourneySearch search) {
+        public static void ValidateSearch(JourneySearchDto search) {
             var errors = new Dictionary<string, string>();
             if (search.Page < 1) {
                 AddError(errors, nameof(search.Page));
@@ -41,21 +42,22 @@ namespace Ptp.Business.Validation {
         }
 
         // Also fills in the default duration when both values are missing and the dates are valid.
-        private static Dictionary<string, string> Validate(JourneyRequest request, out bool hasMissingFields) {
+        private static Dictionary<string, string> Validate(JourneyRequestDto request, out bool hasMissingFields) {
             var errors = ValidateRequiredFields(request);
             hasMissingFields = errors.Count > 0;
             ValidateDuration(request, errors);
             ValidateDates(request, errors);
             ValidateStorageLimits(request, errors);
 
-            if (request is UpdateJourneyRequest update && update.RowVersion?.Length != ROW_VERSION_LENGTH) {
+            if (request is UpdateJourneyRequestDto update && update.RowVersion?.Length != ROW_VERSION_LENGTH) {
                 AddError(errors, nameof(update.RowVersion));
             }
 
             return errors;
         }
 
-        public static async Task ValidateForSaveAsync(JourneyRequest request, ILookupRepository lookupRepository) {
+        public static async Task ValidateForSaveAsync(JourneyRequestDto request, ILookupRepository lookupRepository) {
+            request.Status = request.Status?.Trim();
             request.PlaceIds = request.PlaceIds?.Distinct().ToArray() ?? Array.Empty<int>();
             var errors = Validate(request, out var hasMissingFields);
 
@@ -78,7 +80,7 @@ namespace Ptp.Business.Validation {
             }
         }
 
-        private static void ValidateStorageLimits(JourneyRequest request, Dictionary<string, string> errors) {
+        private static void ValidateStorageLimits(JourneyRequestDto request, Dictionary<string, string> errors) {
             if (request.Name?.Length > MAX_NAME_LENGTH && !errors.ContainsKey(nameof(request.Name))) {
                 AddError(errors, nameof(request.Name), "NameTooLong");
             }
@@ -88,7 +90,8 @@ namespace Ptp.Business.Validation {
                 AddError(errors, nameof(request.Description), "DescriptionTooLong");
             }
 
-            if (request.Status != null && !Enum.IsDefined(request.Status.Value)) {
+            if (!string.IsNullOrEmpty(request.Status)
+                && !s_statusNames.Contains(request.Status, StringComparer.OrdinalIgnoreCase)) {
                 AddError(errors, nameof(request.Status), "InvalidStatus");
             }
 
@@ -101,7 +104,7 @@ namespace Ptp.Business.Validation {
         }
 
         // BR-002: return all missing fields so the form can highlight them together.
-        private static Dictionary<string, string> ValidateRequiredFields(JourneyRequest request) {
+        private static Dictionary<string, string> ValidateRequiredFields(JourneyRequestDto request) {
             var errors = new Dictionary<string, string>();
 
             var nameMissing = string.IsNullOrWhiteSpace(request.Name);
@@ -122,7 +125,7 @@ namespace Ptp.Business.Validation {
                 AddError(errors, nameof(request.StartDate));
             }
 
-            if (request.Status == null) {
+            if (string.IsNullOrEmpty(request.Status)) {
                 AddError(errors, nameof(request.Status));
             }
 
@@ -130,7 +133,7 @@ namespace Ptp.Business.Validation {
         }
 
         // BR-004: Check each supplied value and compare them only when both are present.
-        private static void ValidateDuration(JourneyRequest request, Dictionary<string, string> errors) {
+        private static void ValidateDuration(JourneyRequestDto request, Dictionary<string, string> errors) {
             var day = request.DurationDay;
             var night = request.DurationNight;
 
@@ -144,7 +147,7 @@ namespace Ptp.Business.Validation {
             }
         }
 
-        private static void ValidateDates(JourneyRequest request, Dictionary<string, string> errors) {
+        private static void ValidateDates(JourneyRequestDto request, Dictionary<string, string> errors) {
             if (request.StartDate == null || request.EndDate == null) {
                 return;
             }
@@ -161,7 +164,7 @@ namespace Ptp.Business.Validation {
         }
 
         // BR-005: Both limits include the start and end dates, even for nights.
-        private static void ValidateDurationByDates(JourneyRequest request, int maximum,
+        private static void ValidateDurationByDates(JourneyRequestDto request, int maximum,
             Dictionary<string, string> errors) {
             if (request.DurationDay > maximum) {
                 AddError(errors, nameof(request.DurationDay));
@@ -173,7 +176,7 @@ namespace Ptp.Business.Validation {
         }
 
         // BR-006: Keep any duration entered by the user.
-        private static void InitializeDuration(JourneyRequest request, int dateDifference) {
+        private static void InitializeDuration(JourneyRequestDto request, int dateDifference) {
             if (request.DurationDay == null && request.DurationNight == null) {
                 request.DurationDay = dateDifference + 1;
                 request.DurationNight = dateDifference;

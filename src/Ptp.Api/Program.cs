@@ -1,9 +1,7 @@
-using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Ptp.Api.ExceptionHandlers;
 using Ptp.Business.Services;
 using Ptp.Data;
-using Ptp.Data.Entities;
 using Ptp.Data.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,9 +21,6 @@ builder.Services.AddScoped<IJourneyService, JourneyService>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers()
-    .AddJsonOptions(options => {
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<JourneyStatus>());
-    })
     .ConfigureApiBehaviorOptions(options => {
         options.InvalidModelStateResponseFactory = InvalidRequestHandler.CreateResponse;
     });

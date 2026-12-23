@@ -1,8 +1,8 @@
 namespace Ptp.Data.Models {
     public class JourneySearch {
-        public int Page { get; set; } = 1;
-        public int PageSize { get; set; } = 5;
-        public string SortBy { get; set; } = "startDate";
-        public string Direction { get; set; } = "asc";
+        public required int Page { get; init; }
+        public required int PageSize { get; init; }
+        public required string SortBy { get; init; }
+        public required string Direction { get; init; }
     }
 }

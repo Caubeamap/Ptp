@@ -1,7 +1,5 @@
-using Ptp.Data.Entities;
-
 namespace Ptp.Business.Dtos {
-    public class JourneyRequest {
+    public class JourneyRequestDto {
         public string? Name { get; set; }
         public string? Description { get; set; }
         public int? CountryId { get; set; }
@@ -12,6 +10,6 @@ namespace Ptp.Business.Dtos {
         public int? DurationNight { get; set; }
         public int? CurrencyId { get; set; }
         public decimal? Amount { get; set; }
-        public JourneyStatus? Status { get; set; }
+        public string? Status { get; set; }
     }
 }

@@ -16,17 +16,29 @@ namespace Ptp.Business.Services {
             m_lookupRepository = lookupRepository;
         }
 
-        public Task<JourneyPage> GetListAsync(JourneySearch search) {
+        public async Task<JourneyPageDto> GetListAsync(JourneySearchDto search) {
             JourneyValidator.ValidateSearch(search);
-            return m_journeyRepository.GetListAsync(search);
+            var page = await m_journeyRepository.GetListAsync(new JourneySearch {
+                Page = search.Page,
+                PageSize = search.PageSize,
+                SortBy = search.SortBy,
+                Direction = search.Direction
+            });
+
+            return new JourneyPageDto {
+                Items = page.Items.Select(ToListItemDto).ToList(),
+                TotalCount = page.TotalCount,
+                Page = page.Page,
+                PageSize = page.PageSize
+            };
         }
 
-        public async Task<JourneyDetails> GetByIdAsync(int id) {
+        public async Task<JourneyDetailsDto> GetByIdAsync(int id) {
             var journey = await GetJourneyAsync(id, trackChanges: false);
-            return ToDetails(journey);
+            return ToDetailsDto(journey);
         }
 
-        public async Task<JourneyDetails> CreateAsync(JourneyRequest request) {
+        public async Task<JourneyDetailsDto> CreateAsync(JourneyRequestDto request) {
             await JourneyValidator.ValidateForSaveAsync(request, m_lookupRepository);
 
             var journey = new Journey();
@@ -35,10 +47,10 @@ namespace Ptp.Business.Services {
 
             m_journeyRepository.Add(journey);
             await m_journeyRepository.SaveChangesAsync();
-            return ToDetails(journey);
+            return ToDetailsDto(journey);
         }
 
-        public async Task<JourneyDetails> UpdateAsync(int id, UpdateJourneyRequest request) {
+        public async Task<JourneyDetailsDto> UpdateAsync(int id, UpdateJourneyRequestDto request) {
             await JourneyValidator.ValidateForSaveAsync(request, m_lookupRepository);
             var journey = await GetJourneyAsync(id, trackChanges: true);
             ApplyFields(journey, request);
@@ -50,7 +62,7 @@ namespace Ptp.Business.Services {
             try {
                 var hasChanges = m_journeyRepository.PrepareUpdate(journey, request.RowVersion!, placesChanged);
                 if (!hasChanges) {
-                    return ToDetails(journey);
+                    return ToDetailsDto(journey);
                 }
 
                 // Check the version before changing links. Both saves commit together.
@@ -68,10 +80,10 @@ namespace Ptp.Business.Services {
                     throw new JourneyNotFoundException(id, exception);
                 }
 
-                throw new JourneyConflictException(id, exception);
+                throw new JourneyConcurrentUpdateException(id, exception);
             }
 
-            return ToDetails(journey);
+            return ToDetailsDto(journey);
         }
 
         private async Task<Journey> GetJourneyAsync(int id, bool trackChanges) {
@@ -83,7 +95,7 @@ namespace Ptp.Business.Services {
             return journey;
         }
 
-        private static void ApplyFields(Journey journey, JourneyRequest request) {
+        private static void ApplyFields(Journey journey, JourneyRequestDto request) {
             journey.Name = request.Name!;
             journey.Description = request.Description!;
             journey.CountryId = request.CountryId!.Value;
@@ -93,7 +105,7 @@ namespace Ptp.Business.Services {
             journey.DurationNight = request.DurationNight;
             journey.CurrencyId = request.CurrencyId;
             journey.Amount = request.Amount;
-            journey.Status = request.Status!.Value;
+            journey.Status = Enum.Parse<JourneyStatus>(request.Status!, ignoreCase: true);
         }
 
         private static void UpdatePlaces(Journey journey, int[] placeIds) {
@@ -109,8 +121,24 @@ namespace Ptp.Business.Services {
             }
         }
 
-        private static JourneyDetails ToDetails(Journey journey) {
-            return new JourneyDetails {
+        private static JourneyListItemDto ToListItemDto(JourneyListItem item) {
+            return new JourneyListItemDto {
+                Id = item.Id,
+                Name = item.Name,
+                Description = item.Description,
+                CountryName = item.CountryName,
+                CountryCode = item.CountryCode,
+                StartDate = item.StartDate,
+                EndDate = item.EndDate,
+                CurrencyCode = item.CurrencyCode,
+                Amount = item.Amount,
+                Status = item.Status.ToString(),
+                RowVersion = item.RowVersion
+            };
+        }
+
+        private static JourneyDetailsDto ToDetailsDto(Journey journey) {
+            return new JourneyDetailsDto {
                 Id = journey.Id,
                 Name = journey.Name,
                 Description = journey.Description,
@@ -122,7 +150,7 @@ namespace Ptp.Business.Services {
                 DurationNight = journey.DurationNight,
                 CurrencyId = journey.CurrencyId,
                 Amount = journey.Amount,
-                Status = journey.Status,
+                Status = journey.Status.ToString(),
                 RowVersion = journey.RowVersion
             };
         }

@@ -1,5 +1,5 @@
 namespace Ptp.Business.Dtos {
-    public class UpdateJourneyRequest : JourneyRequest {
+    public class UpdateJourneyRequestDto : JourneyRequestDto {
         public byte[]? RowVersion { get; set; }
     }
 }
