@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Ptp.Api.ExceptionHandlers;
+using Ptp.Business.Mappings;
 using Ptp.Business.Services;
 using Ptp.Data;
 using Ptp.Data.Repositories;
@@ -13,6 +14,7 @@ if (isConnectionStringMissing) {
 }
 
 builder.Services.AddDbContext<PtpDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddAutoMapper(config => { }, typeof(PtpMappingProfile));
 builder.Services.AddScoped<ILookupRepository, LookupRepository>();
 builder.Services.AddScoped<ILookupService, LookupService>();
 builder.Services.AddScoped<IJourneyRepository, JourneyRepository>();

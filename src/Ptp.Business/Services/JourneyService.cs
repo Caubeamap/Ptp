@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Ptp.Business.Dtos;
 using Ptp.Business.Exceptions;
@@ -21,10 +22,13 @@ namespace Ptp.Business.Services {
 
         private readonly IJourneyRepository m_journeyRepository;
         private readonly ILookupRepository m_lookupRepository;
+        private readonly IMapper m_mapper;
 
-        public JourneyService(IJourneyRepository journeyRepository, ILookupRepository lookupRepository) {
+        public JourneyService(IJourneyRepository journeyRepository, ILookupRepository lookupRepository,
+            IMapper mapper) {
             m_journeyRepository = journeyRepository;
             m_lookupRepository = lookupRepository;
+            m_mapper = mapper;
         }
 
         public async Task<JourneyPageDto> GetListAsync(JourneySearchDto search) {
@@ -43,13 +47,13 @@ namespace Ptp.Business.Services {
             var sortKey = s_sortKeys[search.SortBy];
             var isDescending = search.Direction == "desc";
             var journeys = await m_journeyRepository.GetPageAsync(sortKey, isDescending, (int)offset, search.PageSize);
-            page.Items = journeys.Select(ToListItemDto).ToList();
+            page.Items = m_mapper.Map<List<JourneyListItemDto>>(journeys);
             return page;
         }
 
         public async Task<JourneyDetailsDto> GetByIdAsync(int id) {
             var journey = await GetJourneyAsync(id, trackChanges: false);
-            return ToDetailsDto(journey);
+            return m_mapper.Map<JourneyDetailsDto>(journey);
         }
 
         public async Task<JourneyDetailsDto> CreateAsync(JourneyRequestDto request) {
@@ -61,7 +65,7 @@ namespace Ptp.Business.Services {
 
             m_journeyRepository.Add(journey);
             await m_journeyRepository.SaveChangesAsync();
-            return ToDetailsDto(journey);
+            return m_mapper.Map<JourneyDetailsDto>(journey);
         }
 
         public async Task<JourneyDetailsDto> UpdateAsync(int id, UpdateJourneyRequestDto request) {
@@ -89,7 +93,7 @@ namespace Ptp.Business.Services {
                 throw new JourneyConcurrentUpdateException(id, exception);
             }
 
-            return ToDetailsDto(journey);
+            return m_mapper.Map<JourneyDetailsDto>(journey);
         }
 
         private async Task<Journey> GetJourneyAsync(int id, bool trackChanges) {
@@ -130,40 +134,6 @@ namespace Ptp.Business.Services {
             }
 
             return changed;
-        }
-
-        private static JourneyListItemDto ToListItemDto(Journey journey) {
-            return new JourneyListItemDto {
-                Id = journey.Id,
-                Name = journey.Name,
-                Description = journey.Description,
-                CountryName = journey.Country!.Name,
-                CountryCode = journey.Country.Code,
-                StartDate = journey.StartDate,
-                EndDate = journey.EndDate,
-                CurrencyCode = journey.Currency?.Code,
-                Amount = journey.Amount,
-                Status = journey.Status.ToString(),
-                RowVersion = journey.RowVersion
-            };
-        }
-
-        private static JourneyDetailsDto ToDetailsDto(Journey journey) {
-            return new JourneyDetailsDto {
-                Id = journey.Id,
-                Name = journey.Name,
-                Description = journey.Description,
-                CountryId = journey.CountryId,
-                PlaceIds = journey.JourneyPlaces.Select(link => link.PlaceId).ToArray(),
-                StartDate = journey.StartDate,
-                EndDate = journey.EndDate,
-                DurationDay = journey.DurationDay,
-                DurationNight = journey.DurationNight,
-                CurrencyId = journey.CurrencyId,
-                Amount = journey.Amount,
-                Status = journey.Status.ToString(),
-                RowVersion = journey.RowVersion
-            };
         }
     }
 }
