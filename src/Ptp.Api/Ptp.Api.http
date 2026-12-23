@@ -1,56 +1,568 @@
+# US01 - Create and update a journey
 @Ptp.Api_HostAddress = https://localhost:7096
 @countryId = 3
+@kyotoId = 7
+@osakaId = 8
+@tokyoId = 9
+@foreignPlaceId = 1
+@currencyId = 3
 
-### BR-007 - Get countries
+### A01 | 200 | Countries in alphabetical order
 GET {{Ptp.Api_HostAddress}}/api/countries
 Accept: application/json
 
-### BR-007 - Set countryId above to an ID from the first response
+### A02 | 200 | BR-007 | Places in Japan by name (Kyoto, Osaka, Tokyo)
 GET {{Ptp.Api_HostAddress}}/api/countries/{{countryId}}/places
 Accept: application/json
 
-### BR-008 - Missing required fields (400, no data saved)
-POST {{Ptp.Api_HostAddress}}/api/journeys
-Content-Type: application/json
+### A03 | 200 | Unknown country returns an empty list
+GET {{Ptp.Api_HostAddress}}/api/countries/0/places
+Accept: application/json
 
-{}
-
-### BR-008 - Create a journey (201, saves a new row on each request)
-# IDs from the local seed: Japan, Kyoto, Tokyo and JPY.
+### B01 | 201 | BR-006, BR-008 | Create one journey with two places
+# Expect a Location header, id, rowVersion, durationDay = 3 and durationNight = 2.
 # @name createJourney
 POST {{Ptp.Api_HostAddress}}/api/journeys
 Content-Type: application/json
 
 {
   "name": "Japan by train",
-  "description": "Visit Kyoto and Tokyo.",
-  "countryId": 3,
-  "placeIds": [7, 9],
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
   "startDate": "2027-01-10",
+  "status": "Planning",
+  "placeIds": [{{kyotoId}}, {{tokyoId}}],
   "endDate": "2027-01-12",
-  "currencyId": 3,
-  "amount": 85000,
-  "status": "Planning"
+  "currencyId": {{currencyId}},
+  "amount": 85000
 }
 
-### BR-010 - Load the journey created above for editing
+### B02 | 200 | BR-010 | Open the new journey in Edit mode
+# Check that the id, both places and rowVersion match B01.
 # @name editJourney
 GET {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
 Accept: application/json
 
-### BR-011 - Update the journey. Repeat without another GET to test a conflict (409).
-PUT {{Ptp.Api_HostAddress}}/api/journeys/{{editJourney.response.body.$.id}}
+### B03 | 200 | BR-011 | Save without edits
+# The rowVersion must match B02.
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "placeIds": [{{kyotoId}}, {{tokyoId}}],
+  "endDate": "2027-01-12",
+  "currencyId": {{currencyId}},
+  "amount": 85000,
+  "rowVersion": "{{editJourney.response.body.$.rowVersion}}"
+}
+
+### B04 | 200 | Reorder places and repeat one ID
+# Expect two unique places and the same rowVersion as B02.
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "placeIds": [{{tokyoId}}, {{kyotoId}}, {{tokyoId}}],
+  "endDate": "2027-01-12",
+  "currencyId": {{currencyId}},
+  "amount": 85000,
+  "rowVersion": "{{editJourney.response.body.$.rowVersion}}"
+}
+
+### B05 | 200 | Change the name only
+# Expect a new rowVersion. Use it for B06.
+# @name renameJourney
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Japan rail tour",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "placeIds": [{{kyotoId}}, {{tokyoId}}],
+  "endDate": "2027-01-12",
+  "currencyId": {{currencyId}},
+  "amount": 85000,
+  "rowVersion": "{{editJourney.response.body.$.rowVersion}}"
+}
+
+### B06 | 200 | Replace Tokyo with Osaka, keeping Kyoto
+# Only the links change, but the journey must get a new rowVersion.
+# @name changePlaces
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Japan rail tour",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "placeIds": [{{kyotoId}}, {{osakaId}}],
+  "endDate": "2027-01-12",
+  "currencyId": {{currencyId}},
+  "amount": 85000,
+  "rowVersion": "{{renameJourney.response.body.$.rowVersion}}"
+}
+
+### B07 | 409 | Another editor sends a different selection with the old version
+# Intentionally reuse B05 after B06. No links should change.
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Japan rail tour",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "placeIds": [{{tokyoId}}],
+  "endDate": "2027-01-12",
+  "currencyId": {{currencyId}},
+  "amount": 85000,
+  "rowVersion": "{{renameJourney.response.body.$.rowVersion}}"
+}
+
+### B08 | 409 | Another editor sends the same selection with the old version
+# Even identical values must fail when the version is stale.
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Japan rail tour",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "placeIds": [{{kyotoId}}, {{osakaId}}],
+  "endDate": "2027-01-12",
+  "currencyId": {{currencyId}},
+  "amount": 85000,
+  "rowVersion": "{{renameJourney.response.body.$.rowVersion}}"
+}
+
+### B09 | 200 | Change fields and places together
+# Use the last successful version from B06. Expect Kyoto only and amount = 65000.
+# @name updateJourney
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
 Content-Type: application/json
 
 {
   "name": "Kyoto by train",
   "description": "Visit Kyoto.",
-  "countryId": 3,
-  "placeIds": [7],
+  "countryId": {{countryId}},
   "startDate": "2027-01-10",
+  "status": "InProgress",
+  "placeIds": [{{kyotoId}}],
   "endDate": "2027-01-12",
-  "currencyId": 3,
+  "currencyId": {{currencyId}},
   "amount": 65000,
+  "rowVersion": "{{changePlaces.response.body.$.rowVersion}}"
+}
+
+### B10 | 200 | Clear all places
+# Expect placeIds = [] and a new rowVersion.
+# @name clearPlaces
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Kyoto by train",
+  "description": "Visit Kyoto.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "InProgress",
+  "placeIds": [],
+  "endDate": "2027-01-12",
+  "currencyId": {{currencyId}},
+  "amount": 65000,
+  "rowVersion": "{{updateJourney.response.body.$.rowVersion}}"
+}
+
+### B11 | 200 | BR-010 | Read the saved journey again
+# Check B10 persisted. Expect Kyoto by train, InProgress, 65000, no places and the B10 rowVersion.
+GET {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
+Accept: application/json
+
+### C01 | 400 | BR-002 | Empty form
+# Expect errors for Name, Description, CountryId, StartDate and Status.
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{}
+
+### C02 | 400 | BR-002 | Whitespace-only name and description
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "   ",
+  "description": " ",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning"
+}
+
+### C03 | 400 | BR-003 | EndDate equals StartDate
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
   "status": "Planning",
-  "rowVersion": "{{editJourney.response.body.$.rowVersion}}"
+  "endDate": "2027-01-10"
+}
+
+### C04 | 400 | BR-003 | EndDate is before StartDate
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "endDate": "2027-01-09"
+}
+
+### C05 | 400 | BR-004 | Zero days and negative nights
+# Duration must be greater than zero.
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "durationDay": 0,
+  "durationNight": -1
+}
+
+### C06 | 400 | BR-004 | Days and nights differ by more than one
+# Expect an error on Duration.
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "durationDay": 4,
+  "durationNight": 2
+}
+
+### C07 | 400 | BR-005 | Days exceed the three-day range
+# Expect an error on DurationDay only.
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "endDate": "2027-01-12",
+  "durationDay": 4,
+  "durationNight": 3
+}
+
+### C08 | 400 | BR-005 | Nights exceed the three-day range
+# Expect an error on DurationNight only.
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "endDate": "2027-01-12",
+  "durationDay": 3,
+  "durationNight": 4
+}
+
+### C09 | 400 | Several validation errors in a single response
+# Expect Name, EndDate, Duration and Amount together.
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "endDate": "2027-01-09",
+  "durationDay": 0,
+  "amount": 1.123
+}
+
+### C10 | 400 | Unknown country and currency
+# Expect CountryId and CurrencyId.
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": 0,
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "currencyId": 0
+}
+
+### C11 | 400 | A place belongs to another country
+# Expect PlaceIds. The second place belongs to Switzerland.
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "placeIds": [{{kyotoId}}, {{foreignPlaceId}}]
+}
+
+### C12 | 400 | A place does not exist
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "placeIds": [{{kyotoId}}, 0]
+}
+
+### C13 | 400 | Amount has more than two decimal places
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "amount": 100.123
+}
+
+### C14 | 400 | Amount exceeds decimal(18,2)
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "amount": 10000000000000000
+}
+
+### C15 | 400 | Name exceeds 200 characters
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890X",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning"
+}
+
+### C16 | 400 | Invalid enum value in JSON
+# InvalidRequestHandler returns a format error on Status.
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Unknown"
+}
+
+### C17 | 400 | Invalid date format in JSON
+# Expect a format error on StartDate.
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "10/01/2027",
+  "status": "Planning"
+}
+
+### C18 | 400 | Invalid item type in the places array
+# Expect a format error on PlaceIds.
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "placeIds": [{{kyotoId}}, "Tokyo"]
+}
+
+### D01 | 404 | BR-010 | Journey does not exist
+GET {{Ptp.Api_HostAddress}}/api/journeys/0
+Accept: application/json
+
+### D02 | 404 | BR-011 | Journey does not exist
+# ID 0 is absent. The version has the required eight bytes.
+PUT {{Ptp.Api_HostAddress}}/api/journeys/0
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "rowVersion": "AAAAAAAAAAA="
+}
+
+### D03 | 400 | BR-011 | Missing rowVersion
+# Expect a RowVersion error. Run B01 first.
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning"
+}
+
+### D04 | 400 | BR-011 | Valid Base64 but only three bytes
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "rowVersion": "AQID"
+}
+
+### D05 | 400 | BR-011 | Invalid Base64
+# Expect a format error on RowVersion.
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "rowVersion": "not-base64"
+}
+
+### D06 | 400 | BR-011 | Required fields are missing
+# Validation runs before the version comparison. Expect five required-field errors.
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "rowVersion": "{{createJourney.response.body.$.rowVersion}}"
+}
+
+### D07 | 400 | BR-011 | Invalid EndDate on update
+# Expect an EndDate error. This request cannot save changes.
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Japan by train",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "endDate": "2027-01-10",
+  "rowVersion": "{{createJourney.response.body.$.rowVersion}}"
+}
+
+### E01 | 201 | BR-002, BR-008 | Required fields only
+# Expect no places and null endDate, durationDay and durationNight.
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Minimal journey",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning"
+}
+
+### E02 | 201 | BR-006 | Keep custom duration and remove duplicate places
+# Expect two unique places, 2 days and 1 night instead of 3 and 2.
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Custom duration",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Finished",
+  "placeIds": [{{kyotoId}}, {{kyotoId}}, {{tokyoId}}],
+  "endDate": "2027-01-12",
+  "currencyId": {{currencyId}},
+  "amount": 125.75,
+  "durationDay": 2,
+  "durationNight": 1
+}
+
+### E03 | 201 | Keep a single supplied duration value
+# Current behavior: durationDay = 2 and durationNight = null.
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Days only",
+  "description": "Rail trip in Japan.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "endDate": "2027-01-12",
+  "durationDay": 2
 }
