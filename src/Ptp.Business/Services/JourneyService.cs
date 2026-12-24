@@ -122,7 +122,7 @@ namespace Ptp.Business.Services {
             var keyword = search.Search?.Trim();
             JourneyStatus? status = string.IsNullOrEmpty(search.Status)
                 ? null
-                : Enum.Parse<JourneyStatus>(search.Status, ignoreCase: true);
+                : Enum.Parse<JourneyStatus>(search.Status, true);
 
             return journey =>
                 (string.IsNullOrEmpty(keyword) ||
