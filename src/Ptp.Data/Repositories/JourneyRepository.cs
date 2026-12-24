@@ -10,14 +10,15 @@ namespace Ptp.Data.Repositories {
             m_dbContext = dbContext;
         }
 
-        public Task<int> CountAsync() {
-            return m_dbContext.Journeys.CountAsync();
+        public Task<int> CountAsync(Expression<Func<Journey, bool>> filter) {
+            return m_dbContext.Journeys.CountAsync(filter);
         }
 
-        public Task<List<Journey>> GetPageAsync(Expression<Func<Journey, object?>> sortKey, bool isDescending,
-            int offset, int pageSize) {
+        public Task<List<Journey>> GetPageAsync(Expression<Func<Journey, bool>> filter,
+            Expression<Func<Journey, object?>> sortKey, bool isDescending, int offset, int pageSize) {
             var query = m_dbContext.Journeys
                 .AsNoTracking()
+                .Where(filter)
                 .Include(journey => journey.Country)
                 .Include(journey => journey.Currency);
 

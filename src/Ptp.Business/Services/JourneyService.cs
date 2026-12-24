@@ -33,10 +33,11 @@ namespace Ptp.Business.Services {
 
         public async Task<JourneyPageDto> GetListAsync(JourneySearchDto search) {
             JourneyValidator.ValidateSearch(search, s_sortKeys.Keys);
+            var filter = BuildFilter(search);
             var page = new JourneyPageDto {
                 Page = search.Page,
                 PageSize = search.PageSize,
-                TotalCount = await m_journeyRepository.CountAsync()
+                TotalCount = await m_journeyRepository.CountAsync(filter)
             };
 
             var offset = (long)(search.Page - 1) * search.PageSize;
@@ -46,7 +47,8 @@ namespace Ptp.Business.Services {
 
             var sortKey = s_sortKeys[search.SortBy];
             var isDescending = search.Direction == "desc";
-            var journeys = await m_journeyRepository.GetPageAsync(sortKey, isDescending, (int)offset, search.PageSize);
+            var journeys = await m_journeyRepository.GetPageAsync(
+                filter, sortKey, isDescending, (int)offset, search.PageSize);
             page.Items = m_mapper.Map<List<JourneyListItemDto>>(journeys);
             return page;
         }
@@ -94,6 +96,27 @@ namespace Ptp.Business.Services {
             }
 
             return m_mapper.Map<JourneyDetailsDto>(journey);
+        }
+
+        private static Expression<Func<Journey, bool>> BuildFilter(JourneySearchDto search) {
+            var keyword = search.Search?.Trim();
+            JourneyStatus? status = string.IsNullOrEmpty(search.Status)
+                ? null
+                : Enum.Parse<JourneyStatus>(search.Status, ignoreCase: true);
+
+            return journey =>
+                (string.IsNullOrEmpty(keyword) ||
+                    journey.Name.Contains(keyword) ||
+                    journey.Description.Contains(keyword)) &&
+                (status == null || journey.Status == status) &&
+                (search.CountryId == null || journey.CountryId == search.CountryId) &&
+                (search.CurrencyId == null || journey.CurrencyId == search.CurrencyId) &&
+                (search.AmountFrom == null || journey.Amount >= search.AmountFrom) &&
+                (search.AmountTo == null || journey.Amount <= search.AmountTo) &&
+                (search.StartDateFrom == null || journey.StartDate >= search.StartDateFrom) &&
+                (search.StartDateTo == null || journey.StartDate <= search.StartDateTo) &&
+                (search.EndDateFrom == null || journey.EndDate >= search.EndDateFrom) &&
+                (search.EndDateTo == null || journey.EndDate <= search.EndDateTo);
         }
 
         private async Task<Journey> GetJourneyAsync(int id, bool trackChanges) {

@@ -19,6 +19,25 @@ namespace Ptp.Business.Validation {
 
         public static void ValidateSearch(JourneySearchDto search, IEnumerable<string> sortableColumns) {
             var errors = new Dictionary<string, string>();
+            search.Status = search.Status?.Trim();
+            if (IsInvalidStatus(search.Status)) {
+                errors.Add(nameof(search.Status), JourneyMessages.InvalidStatus);
+            }
+
+            ValidateAmount(search.AmountFrom, nameof(search.AmountFrom), errors);
+            ValidateAmount(search.AmountTo, nameof(search.AmountTo), errors);
+            if (search.AmountFrom > search.AmountTo) {
+                errors.TryAdd(nameof(search.AmountTo), JourneyMessages.InvalidRange);
+            }
+
+            if (search.StartDateFrom > search.StartDateTo) {
+                errors.Add(nameof(search.StartDateTo), JourneyMessages.InvalidRange);
+            }
+
+            if (search.EndDateFrom > search.EndDateTo) {
+                errors.Add(nameof(search.EndDateTo), JourneyMessages.InvalidRange);
+            }
+
             if (search.Page < 1) {
                 errors.Add(nameof(search.Page), JourneyMessages.InvalidPage);
             }
@@ -91,18 +110,26 @@ namespace Ptp.Business.Validation {
                 errors.Add(nameof(request.Description), message);
             }
 
-            if (!string.IsNullOrEmpty(request.Status)
-                && !s_statusNames.Contains(request.Status, StringComparer.OrdinalIgnoreCase)) {
+            if (IsInvalidStatus(request.Status)) {
                 errors.Add(nameof(request.Status), JourneyMessages.InvalidStatus);
             }
 
-            if (request.Amount != null) {
-                var amount = request.Amount.Value;
-                if (amount > MAX_AMOUNT || amount < -MAX_AMOUNT || decimal.Round(amount, AMOUNT_SCALE) != amount) {
-                    var integerDigits = decimal.Truncate(MAX_AMOUNT).ToString(CultureInfo.InvariantCulture).Length;
-                    var message = string.Format(JourneyMessages.InvalidAmount, integerDigits, AMOUNT_SCALE);
-                    errors.Add(nameof(request.Amount), message);
-                }
+            ValidateAmount(request.Amount, nameof(request.Amount), errors);
+        }
+
+        private static bool IsInvalidStatus(string? status) {
+            return !string.IsNullOrEmpty(status) && !s_statusNames.Contains(status, StringComparer.OrdinalIgnoreCase);
+        }
+
+        private static void ValidateAmount(decimal? amount, string field, Dictionary<string, string> errors) {
+            if (amount == null) {
+                return;
+            }
+
+            var value = amount.Value;
+            if (value > MAX_AMOUNT || value < -MAX_AMOUNT || decimal.Round(value, AMOUNT_SCALE) != value) {
+                var integerDigits = decimal.Truncate(MAX_AMOUNT).ToString(CultureInfo.InvariantCulture).Length;
+                errors.Add(field, string.Format(JourneyMessages.InvalidAmount, integerDigits, AMOUNT_SCALE));
             }
         }
 

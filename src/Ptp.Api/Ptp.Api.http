@@ -85,3 +85,20 @@ Accept: application/json
 ### BR-013 | 400 | All four query parameters are invalid
 GET {{Ptp.Api_HostAddress}}/api/journeys?page=0&pageSize=101&sortBy=id&direction=up
 Accept: application/json
+
+### BR-014, BR-015 | 200 | Match name or description, sorted by start date ascending
+GET {{Ptp.Api_HostAddress}}/api/journeys?search=train
+Accept: application/json
+
+### BR-014 | 200 | Combine filters (Kansai by train in the seed data)
+GET {{Ptp.Api_HostAddress}}/api/journeys?search=train&status=Finished&countryId={{countryId}}&currencyId={{currencyId}}
+Accept: application/json
+
+### BR-014 | 200 | Inclusive amount range and independent date bounds
+GET {{Ptp.Api_HostAddress}}/api/journeys?amountFrom=1000&amountTo=2000&startDateFrom=2026-01-01&endDateTo=2027-12-31
+Accept: application/json
+
+### BR-014 | 400 | Reversed range, localized error on AmountTo
+GET {{Ptp.Api_HostAddress}}/api/journeys?amountFrom=2000&amountTo=1000
+Accept: application/json
+Accept-Language: fr

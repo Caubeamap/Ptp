@@ -72,6 +72,9 @@
   <data name="InvalidRowVersion" xml:space="preserve">
     <value>La version du voyage est absente ou incorrecte. Rechargez le voyage et réessayez.</value>
   </data>
+  <data name="InvalidRange" xml:space="preserve">
+    <value>La borne supérieure doit être supérieure ou égale à la borne inférieure.</value>
+  </data>
   <data name="InvalidPage" xml:space="preserve">
     <value>Le numéro de page doit être supérieur ou égal à 1.</value>
   </data>

@@ -13,8 +13,8 @@ namespace Ptp.Api.Controllers {
         }
 
         [HttpGet]
-        public async Task<ActionResult<JourneyPageDto>> GetList([FromQuery] JourneySearchDto search) {
-            var page = await m_journeyService.GetListAsync(search);
+        public async Task<ActionResult<JourneyPageDto>> GetList([FromQuery] JourneySearchDto request) {
+            var page = await m_journeyService.GetListAsync(request);
             return Ok(page);
         }
 
