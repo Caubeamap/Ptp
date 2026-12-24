@@ -40,12 +40,21 @@ namespace Ptp.Data.Repositories {
                 .SingleOrDefaultAsync(journey => journey.Id == id);
         }
 
+        public Task<Journey?> FindForDeleteAsync(int id) {
+            // SQL Server deletes the related JOURNEY_PLACE rows by cascade.
+            return m_dbContext.Journeys.SingleOrDefaultAsync(journey => journey.Id == id);
+        }
+
         public Task<bool> ExistsAsync(int id) {
             return m_dbContext.Journeys.AnyAsync(journey => journey.Id == id);
         }
 
         public void Add(Journey journey) {
             m_dbContext.Journeys.Add(journey);
+        }
+
+        public void Remove(Journey journey) {
+            m_dbContext.Journeys.Remove(journey);
         }
 
         public void MarkJourneyForUpdate(Journey journey) {

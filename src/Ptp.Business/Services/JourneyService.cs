@@ -73,11 +73,7 @@ namespace Ptp.Business.Services {
         public async Task<JourneyDetailsDto> UpdateAsync(int id, UpdateJourneyRequestDto request) {
             await JourneyValidator.ValidateForSaveAsync(request, m_lookupRepository);
             var journey = await GetJourneyAsync(id, trackChanges: true);
-
-            // Reject stale requests even when the submitted values match the current journey.
-            if (!journey.RowVersion.SequenceEqual(request.RowVersion!)) {
-                throw new JourneyConcurrentUpdateException(id);
-            }
+            CheckRowVersion(journey, request.RowVersion!);
 
             ApplyFields(journey, request);
             var journeyPlacesChanged = UpdateJourneyPlaces(journey, request.PlaceIds!);
@@ -85,6 +81,32 @@ namespace Ptp.Business.Services {
                 m_journeyRepository.MarkJourneyForUpdate(journey);
             }
 
+            await SaveExistingJourneyAsync(id);
+            return m_mapper.Map<JourneyDetailsDto>(journey);
+        }
+
+        public async Task DeleteAsync(int id, byte[]? rowVersion) {
+            JourneyValidator.ValidateForDelete(rowVersion);
+            var journey = await m_journeyRepository.FindForDeleteAsync(id)
+                ?? throw new JourneyNotFoundException(id);
+
+            CheckRowVersion(journey, rowVersion!);
+            if (journey.Status != JourneyStatus.Planning) {
+                throw new JourneyDeletionNotAllowedException(id);
+            }
+
+            m_journeyRepository.Remove(journey);
+            await SaveExistingJourneyAsync(id);
+        }
+
+        private static void CheckRowVersion(Journey journey, byte[] rowVersion) {
+            if (!journey.RowVersion.SequenceEqual(rowVersion)) {
+                throw new JourneyConcurrentUpdateException(journey.Id);
+            }
+        }
+
+        private async Task SaveExistingJourneyAsync(int id) {
+            // EF checks the tracked RowVersion again if the row changed after we read it.
             try {
                 await m_journeyRepository.SaveChangesAsync();
             } catch (DbUpdateConcurrencyException exception) {
@@ -94,8 +116,6 @@ namespace Ptp.Business.Services {
 
                 throw new JourneyConcurrentUpdateException(id, exception);
             }
-
-            return m_mapper.Map<JourneyDetailsDto>(journey);
         }
 
         private static Expression<Func<Journey, bool>> BuildFilter(JourneySearchDto search) {

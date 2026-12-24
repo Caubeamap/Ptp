@@ -6,5 +6,6 @@ namespace Ptp.Business.Services {
         Task<JourneyDetailsDto> GetByIdAsync(int id);
         Task<JourneyDetailsDto> CreateAsync(JourneyRequestDto request);
         Task<JourneyDetailsDto> UpdateAsync(int id, UpdateJourneyRequestDto request);
+        Task DeleteAsync(int id, byte[]? rowVersion);
     }
 }

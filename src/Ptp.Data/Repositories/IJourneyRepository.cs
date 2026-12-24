@@ -7,8 +7,10 @@ namespace Ptp.Data.Repositories {
         Task<List<Journey>> GetPageAsync(Expression<Func<Journey, bool>> filter,
             Expression<Func<Journey, object?>> sortKey, bool isDescending, int offset, int pageSize);
         Task<Journey?> FindByIdAsync(int id, bool trackChanges);
+        Task<Journey?> FindForDeleteAsync(int id);
         Task<bool> ExistsAsync(int id);
         void Add(Journey journey);
+        void Remove(Journey journey);
         void MarkJourneyForUpdate(Journey journey);
         Task SaveChangesAsync();
     }

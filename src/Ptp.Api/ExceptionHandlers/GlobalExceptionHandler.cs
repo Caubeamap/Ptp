@@ -24,6 +24,12 @@ namespace Ptp.Api.ExceptionHandlers {
             if (exception is JourneyNotFoundException) {
                 context.Response.StatusCode = StatusCodes.Status404NotFound;
                 message = ExceptionMessages.JourneyNotFound;
+            } else if (exception is JourneyDeletionNotAllowedException) {
+                context.Response.StatusCode = StatusCodes.Status409Conflict;
+                message = ExceptionMessages.JourneyDeletionNotAllowed;
+            } else if (exception is JourneyConcurrentUpdateException && HttpMethods.IsDelete(context.Request.Method)) {
+                context.Response.StatusCode = StatusCodes.Status412PreconditionFailed;
+                message = ExceptionMessages.JourneyChangedBeforeDeletion;
             } else if (exception is JourneyConcurrentUpdateException) {
                 context.Response.StatusCode = StatusCodes.Status409Conflict;
                 message = ExceptionMessages.JourneyConcurrentUpdate;

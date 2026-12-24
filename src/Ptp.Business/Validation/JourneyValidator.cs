@@ -54,8 +54,18 @@ namespace Ptp.Business.Validation {
                 errors.Add(nameof(search.Direction), JourneyMessages.InvalidSortDirection);
             }
 
-            if (errors.Count > 0) {
-                throw new JourneyValidationException(JourneyMessages.InvalidSummary, errors);
+            ThrowIfInvalid(errors);
+        }
+
+        public static void ValidateForDelete(byte[]? rowVersion) {
+            var errors = new Dictionary<string, string>();
+            ValidateRowVersion(rowVersion, errors);
+            ThrowIfInvalid(errors);
+        }
+
+        private static void ValidateRowVersion(byte[]? rowVersion, Dictionary<string, string> errors) {
+            if (rowVersion?.Length != ROW_VERSION_LENGTH) {
+                errors.Add(nameof(Journey.RowVersion), JourneyMessages.InvalidRowVersion);
             }
         }
 
@@ -67,8 +77,8 @@ namespace Ptp.Business.Validation {
             ValidateDates(request, errors);
             ValidateStorageLimits(request, errors);
 
-            if (request is UpdateJourneyRequestDto update && update.RowVersion?.Length != ROW_VERSION_LENGTH) {
-                errors.Add(nameof(update.RowVersion), JourneyMessages.InvalidRowVersion);
+            if (request is UpdateJourneyRequestDto update) {
+                ValidateRowVersion(update.RowVersion, errors);
             }
 
             return errors;
@@ -92,6 +102,10 @@ namespace Ptp.Business.Validation {
                 errors.Add(nameof(request.CurrencyId), JourneyMessages.InvalidCurrency);
             }
 
+            ThrowIfInvalid(errors, hasMissingFields);
+        }
+
+        private static void ThrowIfInvalid(Dictionary<string, string> errors, bool hasMissingFields = false) {
             if (errors.Count > 0) {
                 var summary = hasMissingFields ? JourneyMessages.RequiredSummary : JourneyMessages.InvalidSummary;
                 throw new JourneyValidationException(summary, errors);

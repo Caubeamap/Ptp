@@ -102,3 +102,45 @@ Accept: application/json
 GET {{Ptp.Api_HostAddress}}/api/journeys?amountFrom=2000&amountTo=1000
 Accept: application/json
 Accept-Language: fr
+
+### BR-018 | 201 | Run this sequence in order. Create a separate journey for the delete test.
+# @name deleteExample
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Delete example",
+  "description": "Test deleting a journey with two places.",
+  "countryId": {{countryId}},
+  "placeIds": [{{kyotoId}}, {{tokyoId}}],
+  "startDate": "2027-01-10",
+  "status": "InProgress"
+}
+
+### BR-018 | 409 | InProgress cannot be deleted, even by a direct API call
+DELETE {{Ptp.Api_HostAddress}}/api/journeys/{{deleteExample.response.body.$.id}}
+If-Match: "{{deleteExample.response.body.$.rowVersion}}"
+Accept-Language: fr
+
+### BR-019 | 200 | Change the example to Planning and get its new version
+# @name planningExample
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{deleteExample.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Delete example",
+  "description": "Test deleting a journey with two places.",
+  "countryId": {{countryId}},
+  "placeIds": [{{kyotoId}}, {{tokyoId}}],
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "rowVersion": "{{deleteExample.response.body.$.rowVersion}}"
+}
+
+### BR-019 | 412 | The original version is stale
+DELETE {{Ptp.Api_HostAddress}}/api/journeys/{{planningExample.response.body.$.id}}
+If-Match: "{{deleteExample.response.body.$.rowVersion}}"
+
+### BR-019 | 204 | Delete the example with the current version. Repeat for 404.
+DELETE {{Ptp.Api_HostAddress}}/api/journeys/{{planningExample.response.body.$.id}}
+If-Match: "{{planningExample.response.body.$.rowVersion}}"

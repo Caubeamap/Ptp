@@ -1,4 +1,6 @@
+using System.Buffers.Text;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 using Ptp.Business.Dtos;
 using Ptp.Business.Services;
 
@@ -34,6 +36,22 @@ namespace Ptp.Api.Controllers {
         public async Task<ActionResult<JourneyDetailsDto>> Update(int id, UpdateJourneyRequestDto request) {
             var journey = await m_journeyService.UpdateAsync(id, request);
             return Ok(journey);
+        }
+
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete(int id, [FromHeader(Name = "If-Match")] string? ifMatch) {
+            await m_journeyService.DeleteAsync(id, ParseRowVersion(ifMatch));
+            return NoContent();
+        }
+
+        private static byte[]? ParseRowVersion(string? ifMatch) {
+            // Require one strong, quoted version from the selected row.
+            if (!EntityTagHeaderValue.TryParse(ifMatch, out var tag) || tag.IsWeak || tag == EntityTagHeaderValue.Any) {
+                return null;
+            }
+
+            var value = HeaderUtilities.RemoveQuotes(tag.Tag).ToString();
+            return Base64.IsValid(value) ? Convert.FromBase64String(value) : null;
         }
     }
 }
