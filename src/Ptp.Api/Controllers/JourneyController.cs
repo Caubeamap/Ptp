@@ -43,7 +43,14 @@ namespace Ptp.Api.Controllers {
 
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id, [FromHeader(Name = IF_MATCH_HEADER)] string? ifMatch) {
-            await m_journeyService.DeleteAsync(id, ParseRowVersion(ifMatch));
+            var item = new DeleteJourneyItemDto { Id = id, RowVersion = ParseRowVersion(ifMatch) };
+            await m_journeyService.DeleteAsync([item]);
+            return NoContent();
+        }
+
+        [HttpPost("bulk-delete")]
+        public async Task<IActionResult> DeleteSelected(DeleteJourneyItemDto[] items) {
+            await m_journeyService.DeleteAsync(items);
             return NoContent();
         }
 

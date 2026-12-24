@@ -143,3 +143,63 @@ If-Match: "{{deleteExample.response.body.$.rowVersion}}"
 ### BR-019 | 204 | Delete the example with the current version. Repeat for 404.
 DELETE {{Ptp.Api_HostAddress}}/api/journeys/{{planningExample.response.body.$.id}}
 If-Match: "{{planningExample.response.body.$.rowVersion}}"
+
+### BR-021 | 201 | Run the next requests in order. Create a Planning journey.
+# @name firstSelected
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Kyoto",
+  "description": "Visit the temples.",
+  "countryId": {{countryId}},
+  "placeIds": [{{kyotoId}}],
+  "startDate": "2027-01-10",
+  "status": "Planning"
+}
+
+### BR-021 | 201 | Create a second journey that cannot be deleted yet.
+# @name secondSelected
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Tokyo",
+  "description": "Visit the museums.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-12",
+  "status": "InProgress"
+}
+
+### BR-021 | 409 | Mixed selection. Both journeys must remain.
+POST {{Ptp.Api_HostAddress}}/api/journeys/bulk-delete
+Content-Type: application/json
+
+[
+  { "id": {{firstSelected.response.body.$.id}}, "rowVersion": "{{firstSelected.response.body.$.rowVersion}}" },
+  { "id": {{secondSelected.response.body.$.id}}, "rowVersion": "{{secondSelected.response.body.$.rowVersion}}" }
+]
+
+### BR-022 | 200 | Change the second journey to Planning.
+# @name secondPlanning
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{secondSelected.response.body.$.id}}
+If-Match: "{{secondSelected.response.body.$.rowVersion}}"
+Content-Type: application/json
+
+{
+  "name": "Tokyo",
+  "description": "Visit the museums.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-12",
+  "status": "Planning"
+}
+
+### BR-022 | 204 | Delete both with current versions. Repeat for 404.
+# To test a stale version first, repeat the BR-021 bulk request above. Expect 409.
+POST {{Ptp.Api_HostAddress}}/api/journeys/bulk-delete
+Content-Type: application/json
+
+[
+  { "id": {{firstSelected.response.body.$.id}}, "rowVersion": "{{firstSelected.response.body.$.rowVersion}}" },
+  { "id": {{secondPlanning.response.body.$.id}}, "rowVersion": "{{secondPlanning.response.body.$.rowVersion}}" }
+]

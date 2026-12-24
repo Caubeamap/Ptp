@@ -27,6 +27,10 @@ namespace Ptp.Api.ExceptionHandlers {
             } else if (exception is JourneyDeletionNotAllowedException) {
                 context.Response.StatusCode = StatusCodes.Status409Conflict;
                 message = ExceptionMessages.JourneyDeletionNotAllowed;
+            } else if (exception is JourneyConcurrentUpdateException && HttpMethods.IsPost(context.Request.Method)) {
+                // Bulk delete sends a version per journey in the body. PUT and DELETE use If-Match.
+                context.Response.StatusCode = StatusCodes.Status409Conflict;
+                message = ExceptionMessages.JourneySelectionChanged;
             } else if (exception is JourneyConcurrentUpdateException) {
                 context.Response.StatusCode = StatusCodes.Status412PreconditionFailed;
                 message = HttpMethods.IsDelete(context.Request.Method)

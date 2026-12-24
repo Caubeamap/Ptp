@@ -40,9 +40,11 @@ namespace Ptp.Data.Repositories {
                 .SingleOrDefaultAsync(journey => journey.Id == id);
         }
 
-        public Task<Journey?> FindForDeleteAsync(int id) {
+        public Task<Dictionary<int, Journey>> FindForDeleteAsync(int[] ids) {
             // SQL Server deletes the related JOURNEY_PLACE rows by cascade.
-            return m_dbContext.Journeys.SingleOrDefaultAsync(journey => journey.Id == id);
+            return m_dbContext.Journeys
+                .Where(journey => ids.Contains(journey.Id))
+                .ToDictionaryAsync(journey => journey.Id);
         }
 
         public Task<bool> ExistsAsync(int id) {
@@ -53,8 +55,8 @@ namespace Ptp.Data.Repositories {
             m_dbContext.Journeys.Add(journey);
         }
 
-        public void Remove(Journey journey) {
-            m_dbContext.Journeys.Remove(journey);
+        public void RemoveRange(IEnumerable<Journey> journeys) {
+            m_dbContext.Journeys.RemoveRange(journeys);
         }
 
         public void MarkJourneyForUpdate(Journey journey) {

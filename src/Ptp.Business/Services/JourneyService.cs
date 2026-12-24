@@ -81,22 +81,29 @@ namespace Ptp.Business.Services {
                 m_journeyRepository.MarkJourneyForUpdate(journey);
             }
 
-            await SaveExistingJourneyAsync(id);
+            await SaveExistingJourneysAsync(id);
             return m_mapper.Map<JourneyDetailsDto>(journey);
         }
 
-        public async Task DeleteAsync(int id, byte[]? rowVersion) {
-            JourneyValidator.ValidateForDelete(rowVersion);
-            var journey = await m_journeyRepository.FindForDeleteAsync(id)
-                ?? throw new JourneyNotFoundException(id);
+        public async Task DeleteAsync(DeleteJourneyItemDto[] items) {
+            JourneyValidator.ValidateForDelete(items);
+            var ids = items.Select(item => item.Id).ToArray();
+            var journeys = await m_journeyRepository.FindForDeleteAsync(ids);
 
-            CheckRowVersion(journey, rowVersion!);
-            if (journey.Status != JourneyStatus.Planning) {
-                throw new JourneyDeletionNotAllowedException(id);
+            foreach (var item in items) {
+                if (!journeys.TryGetValue(item.Id, out var journey)) {
+                    throw new JourneyNotFoundException(item.Id);
+                }
+
+                CheckRowVersion(journey, item.RowVersion!);
+                if (journey.Status != JourneyStatus.Planning) {
+                    throw new JourneyDeletionNotAllowedException(item.Id);
+                }
             }
 
-            m_journeyRepository.Remove(journey);
-            await SaveExistingJourneyAsync(id);
+            // Delete the entire selection in one transaction after every journey passes validation.
+            m_journeyRepository.RemoveRange(journeys.Values);
+            await SaveExistingJourneysAsync(ids);
         }
 
         private static void CheckRowVersion(Journey journey, byte[] rowVersion) {
@@ -105,11 +112,13 @@ namespace Ptp.Business.Services {
             }
         }
 
-        private async Task SaveExistingJourneyAsync(int id) {
+        private async Task SaveExistingJourneysAsync(params int[] ids) {
             // EF checks the tracked RowVersion again if the row changed after we read it.
             try {
                 await m_journeyRepository.SaveChangesAsync();
             } catch (DbUpdateConcurrencyException exception) {
+                // A delete can fail on any selected journey. Place edits belong to the single journey being updated.
+                var id = exception.Entries.FirstOrDefault()?.Entity is Journey journey ? journey.Id : ids[0];
                 if (!await m_journeyRepository.ExistsAsync(id)) {
                     throw new JourneyNotFoundException(id, exception);
                 }

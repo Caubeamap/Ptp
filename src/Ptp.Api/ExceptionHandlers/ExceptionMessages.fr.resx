@@ -27,4 +27,7 @@
   <data name="JourneyChangedBeforeDeletion" xml:space="preserve">
     <value>Ce voyage a été modifié. Rechargez la liste avant de le supprimer.</value>
   </data>
+  <data name="JourneySelectionChanged" xml:space="preserve">
+    <value>Un voyage sélectionné a été modifié. Aucun voyage n'a été supprimé. Rechargez la liste et réessayez.</value>
+  </data>
 </root>

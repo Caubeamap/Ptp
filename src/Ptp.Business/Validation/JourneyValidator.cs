@@ -14,6 +14,7 @@ namespace Ptp.Business.Validation {
         private const int ROW_VERSION_LENGTH = 8;
         private const int MAX_PAGE_SIZE = 100;
         private const string DURATION_FIELD = "Duration";
+        private const string SELECTION_FIELD = "Selection";
 
         private static readonly string[] s_statusNames = Enum.GetNames<JourneyStatus>();
 
@@ -57,15 +58,23 @@ namespace Ptp.Business.Validation {
             ThrowIfInvalid(errors);
         }
 
-        public static void ValidateForDelete(byte[]? rowVersion) {
+        public static void ValidateForDelete(DeleteJourneyItemDto[] items) {
             var errors = new Dictionary<string, string>();
-            ValidateRowVersion(rowVersion, errors);
+            if (items.Length == 0 || items.Any(item => item == null)
+                || items.DistinctBy(item => item.Id).Count() != items.Length) {
+                errors.Add(SELECTION_FIELD, JourneyMessages.InvalidJourneySelection);
+            } else {
+                foreach (var item in items) {
+                    ValidateRowVersion(item.RowVersion, errors);
+                }
+            }
+
             ThrowIfInvalid(errors);
         }
 
         private static void ValidateRowVersion(byte[]? rowVersion, Dictionary<string, string> errors) {
             if (rowVersion?.Length != ROW_VERSION_LENGTH) {
-                errors.Add(nameof(Journey.RowVersion), JourneyMessages.InvalidRowVersion);
+                errors.TryAdd(nameof(Journey.RowVersion), JourneyMessages.InvalidRowVersion);
             }
         }
 

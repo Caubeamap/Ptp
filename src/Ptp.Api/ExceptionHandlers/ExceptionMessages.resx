@@ -27,4 +27,7 @@
   <data name="JourneyChangedBeforeDeletion" xml:space="preserve">
     <value>This journey has changed. Reload the list before deleting it.</value>
   </data>
+  <data name="JourneySelectionChanged" xml:space="preserve">
+    <value>A selected journey has changed. No journeys were deleted. Reload the list and try again.</value>
+  </data>
 </root>
