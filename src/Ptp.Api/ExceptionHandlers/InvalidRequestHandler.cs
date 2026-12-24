@@ -1,10 +1,8 @@
-using System.Resources;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Ptp.Api.ExceptionHandlers {
     internal static class InvalidRequestHandler {
         private const string JSON_PATH_PREFIX = "$.";
-        private static readonly ResourceManager s_messages = new ResourceManager(typeof(InvalidRequestHandler));
 
         // ASP.NET Core detects invalid query and JSON values before the controller runs.
         public static IActionResult CreateResponse(ActionContext context) {
@@ -16,12 +14,12 @@ namespace Ptp.Api.ExceptionHandlers {
 
                 var field = HttpMethods.IsGet(context.HttpContext.Request.Method) ? entry.Key : GetFieldName(entry.Key);
                 if (field.Length > 0) {
-                    errors[field] = s_messages.GetString("InvalidValue")!;
+                    errors[field] = RequestMessages.InvalidValue;
                 }
             }
 
             return new BadRequestObjectResult(new {
-                message = s_messages.GetString("InvalidRequest"),
+                message = RequestMessages.InvalidRequest,
                 errors
             });
         }

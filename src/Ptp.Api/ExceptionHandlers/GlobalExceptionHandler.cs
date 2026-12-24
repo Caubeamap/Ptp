@@ -1,10 +1,8 @@
-using System.Resources;
 using Microsoft.AspNetCore.Diagnostics;
 using Ptp.Business.Exceptions;
 
 namespace Ptp.Api.ExceptionHandlers {
     public class GlobalExceptionHandler : IExceptionHandler {
-        private static readonly ResourceManager s_messages = new ResourceManager(typeof(GlobalExceptionHandler));
         private readonly ILogger<GlobalExceptionHandler> m_logger;
 
         public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) {
@@ -22,20 +20,20 @@ namespace Ptp.Api.ExceptionHandlers {
                 return true;
             }
 
-            string messageKey;
+            string message;
             if (exception is JourneyNotFoundException) {
                 context.Response.StatusCode = StatusCodes.Status404NotFound;
-                messageKey = "JourneyNotFound";
+                message = ExceptionMessages.JourneyNotFound;
             } else if (exception is JourneyConcurrentUpdateException) {
                 context.Response.StatusCode = StatusCodes.Status409Conflict;
-                messageKey = "JourneyConcurrentUpdate";
+                message = ExceptionMessages.JourneyConcurrentUpdate;
             } else {
                 m_logger.LogError(exception, "Unexpected request error. Trace ID: {TraceId}", context.TraceIdentifier);
                 context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-                messageKey = "Unexpected";
+                message = ExceptionMessages.Unexpected;
             }
 
-            await context.Response.WriteAsJsonAsync(new { message = s_messages.GetString(messageKey) });
+            await context.Response.WriteAsJsonAsync(new { message });
             return true;
         }
     }

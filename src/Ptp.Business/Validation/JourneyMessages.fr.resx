@@ -12,35 +12,41 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
   </resheader>
+  <data name="RequiredField" xml:space="preserve">
+    <value>{0} est obligatoire.</value>
+  </data>
+  <data name="MaximumLength" xml:space="preserve">
+    <value>{0} ne peut pas dépasser {1} caractères.</value>
+  </data>
   <data name="Name" xml:space="preserve">
-    <value>Nom est obligatoire.</value>
+    <value>Le nom</value>
   </data>
   <data name="Description" xml:space="preserve">
-    <value>Description est obligatoire.</value>
+    <value>La description</value>
   </data>
   <data name="CountryId" xml:space="preserve">
-    <value>Pays d'origine est obligatoire.</value>
+    <value>Pays d'origine</value>
   </data>
   <data name="StartDate" xml:space="preserve">
-    <value>Date de début est obligatoire.</value>
+    <value>Date de début</value>
   </data>
-  <data name="EndDate" xml:space="preserve">
+  <data name="Status" xml:space="preserve">
+    <value>Statut</value>
+  </data>
+  <data name="EndDateMustFollowStartDate" xml:space="preserve">
     <value>La date de fin doit être postérieure à la date de début.</value>
   </data>
   <data name="DurationMustBePositive" xml:space="preserve">
     <value>La valeur doit être supérieure à 0.</value>
   </data>
-  <data name="DurationInvalid" xml:space="preserve">
+  <data name="InvalidDuration" xml:space="preserve">
     <value>La valeur n'est pas valide.</value>
   </data>
-  <data name="DurationDay" xml:space="preserve">
+  <data name="DurationDayExceedsDateRange" xml:space="preserve">
     <value>Jour n'est pas compatible avec Date de début et Date de fin.</value>
   </data>
-  <data name="DurationNight" xml:space="preserve">
+  <data name="DurationNightExceedsDateRange" xml:space="preserve">
     <value>Nuit n'est pas compatible avec Date de début et Date de fin.</value>
-  </data>
-  <data name="Status" xml:space="preserve">
-    <value>Statut est obligatoire.</value>
   </data>
   <data name="RequiredSummary" xml:space="preserve">
     <value>Veuillez remplir tous les champs obligatoires</value>
@@ -60,28 +66,22 @@
   <data name="InvalidStatus" xml:space="preserve">
     <value>Sélectionnez un statut valide.</value>
   </data>
-  <data name="NameTooLong" xml:space="preserve">
-    <value>Le nom ne peut pas dépasser 200 caractères.</value>
-  </data>
-  <data name="DescriptionTooLong" xml:space="preserve">
-    <value>La description ne peut pas dépasser 2000 caractères.</value>
-  </data>
   <data name="InvalidAmount" xml:space="preserve">
-    <value>Le montant peut comporter au maximum 16 chiffres avant la virgule et 2 après.</value>
+    <value>Le montant peut comporter au maximum {0} chiffres avant la virgule et {1} après.</value>
   </data>
-  <data name="RowVersion" xml:space="preserve">
+  <data name="InvalidRowVersion" xml:space="preserve">
     <value>La version du voyage est absente ou incorrecte. Rechargez le voyage et réessayez.</value>
   </data>
-  <data name="Page" xml:space="preserve">
+  <data name="InvalidPage" xml:space="preserve">
     <value>Le numéro de page doit être supérieur ou égal à 1.</value>
   </data>
-  <data name="PageSize" xml:space="preserve">
-    <value>Le nombre de voyages par page doit être compris entre 1 et 100.</value>
+  <data name="InvalidPageSize" xml:space="preserve">
+    <value>Le nombre de voyages par page doit être compris entre 1 et {0}.</value>
   </data>
-  <data name="SortBy" xml:space="preserve">
+  <data name="InvalidSortColumn" xml:space="preserve">
     <value>Choisissez une colonne de la liste des voyages pour le tri.</value>
   </data>
-  <data name="Direction" xml:space="preserve">
+  <data name="InvalidSortDirection" xml:space="preserve">
     <value>Le sens du tri doit être asc ou desc.</value>
   </data>
 </root>

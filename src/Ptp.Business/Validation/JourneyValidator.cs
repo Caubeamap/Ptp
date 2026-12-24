@@ -1,4 +1,4 @@
-using System.Resources;
+using System.Globalization;
 using Ptp.Business.Dtos;
 using Ptp.Business.Exceptions;
 using Ptp.Data.Entities;
@@ -13,30 +13,30 @@ namespace Ptp.Business.Validation {
         private const int AMOUNT_SCALE = 2;
         private const int ROW_VERSION_LENGTH = 8;
         private const int MAX_PAGE_SIZE = 100;
+        private const string DURATION_FIELD = "Duration";
 
-        private static readonly ResourceManager s_messages = new ResourceManager(typeof(JourneyValidator));
         private static readonly string[] s_statusNames = Enum.GetNames<JourneyStatus>();
 
         public static void ValidateSearch(JourneySearchDto search, IEnumerable<string> sortableColumns) {
             var errors = new Dictionary<string, string>();
             if (search.Page < 1) {
-                AddError(errors, nameof(search.Page));
+                errors.Add(nameof(search.Page), JourneyMessages.InvalidPage);
             }
 
             if (search.PageSize < 1 || search.PageSize > MAX_PAGE_SIZE) {
-                AddError(errors, nameof(search.PageSize));
+                errors.Add(nameof(search.PageSize), string.Format(JourneyMessages.InvalidPageSize, MAX_PAGE_SIZE));
             }
 
             if (string.IsNullOrEmpty(search.SortBy) || !sortableColumns.Contains(search.SortBy)) {
-                AddError(errors, nameof(search.SortBy));
+                errors.Add(nameof(search.SortBy), JourneyMessages.InvalidSortColumn);
             }
 
             if (search.Direction is not ("asc" or "desc")) {
-                AddError(errors, nameof(search.Direction));
+                errors.Add(nameof(search.Direction), JourneyMessages.InvalidSortDirection);
             }
 
             if (errors.Count > 0) {
-                throw new JourneyValidationException(GetMessage("InvalidSummary"), errors);
+                throw new JourneyValidationException(JourneyMessages.InvalidSummary, errors);
             }
         }
 
@@ -49,7 +49,7 @@ namespace Ptp.Business.Validation {
             ValidateStorageLimits(request, errors);
 
             if (request is UpdateJourneyRequestDto update && update.RowVersion?.Length != ROW_VERSION_LENGTH) {
-                AddError(errors, nameof(update.RowVersion));
+                errors.Add(nameof(update.RowVersion), JourneyMessages.InvalidRowVersion);
             }
 
             return errors;
@@ -62,42 +62,46 @@ namespace Ptp.Business.Validation {
 
             if (request.CountryId is int countryId) {
                 if (!await lookupRepository.CountryExistsAsync(countryId)) {
-                    AddError(errors, nameof(request.CountryId), "InvalidCountry");
+                    errors.Add(nameof(request.CountryId), JourneyMessages.InvalidCountry);
                 } else if (request.PlaceIds.Length > 0
                     && !await lookupRepository.PlacesBelongToCountryAsync(countryId, request.PlaceIds)) {
-                    AddError(errors, nameof(request.PlaceIds), "InvalidPlaces");
+                    errors.Add(nameof(request.PlaceIds), JourneyMessages.InvalidPlaces);
                 }
             }
 
             if (request.CurrencyId is int currencyId && !await lookupRepository.CurrencyExistsAsync(currencyId)) {
-                AddError(errors, nameof(request.CurrencyId), "InvalidCurrency");
+                errors.Add(nameof(request.CurrencyId), JourneyMessages.InvalidCurrency);
             }
 
             if (errors.Count > 0) {
-                var summaryKey = hasMissingFields ? "RequiredSummary" : "InvalidSummary";
-                throw new JourneyValidationException(GetMessage(summaryKey), errors);
+                var summary = hasMissingFields ? JourneyMessages.RequiredSummary : JourneyMessages.InvalidSummary;
+                throw new JourneyValidationException(summary, errors);
             }
         }
 
         private static void ValidateStorageLimits(JourneyRequestDto request, Dictionary<string, string> errors) {
             if (request.Name?.Length > MAX_NAME_LENGTH && !errors.ContainsKey(nameof(request.Name))) {
-                AddError(errors, nameof(request.Name), "NameTooLong");
+                var message = FormatMaximumLength(JourneyMessages.Name, MAX_NAME_LENGTH);
+                errors.Add(nameof(request.Name), message);
             }
 
             if (request.Description?.Length > MAX_DESCRIPTION_LENGTH
                 && !errors.ContainsKey(nameof(request.Description))) {
-                AddError(errors, nameof(request.Description), "DescriptionTooLong");
+                var message = FormatMaximumLength(JourneyMessages.Description, MAX_DESCRIPTION_LENGTH);
+                errors.Add(nameof(request.Description), message);
             }
 
             if (!string.IsNullOrEmpty(request.Status)
                 && !s_statusNames.Contains(request.Status, StringComparer.OrdinalIgnoreCase)) {
-                AddError(errors, nameof(request.Status), "InvalidStatus");
+                errors.Add(nameof(request.Status), JourneyMessages.InvalidStatus);
             }
 
             if (request.Amount != null) {
                 var amount = request.Amount.Value;
                 if (amount > MAX_AMOUNT || amount < -MAX_AMOUNT || decimal.Round(amount, AMOUNT_SCALE) != amount) {
-                    AddError(errors, nameof(request.Amount), "InvalidAmount");
+                    var integerDigits = decimal.Truncate(MAX_AMOUNT).ToString(CultureInfo.InvariantCulture).Length;
+                    var message = string.Format(JourneyMessages.InvalidAmount, integerDigits, AMOUNT_SCALE);
+                    errors.Add(nameof(request.Amount), message);
                 }
             }
         }
@@ -106,29 +110,35 @@ namespace Ptp.Business.Validation {
         private static Dictionary<string, string> ValidateRequiredFields(JourneyRequestDto request) {
             var errors = new Dictionary<string, string>();
 
-            var isNameMissing = string.IsNullOrWhiteSpace(request.Name);
-            if (isNameMissing) {
-                AddError(errors, nameof(request.Name));
+            if (string.IsNullOrWhiteSpace(request.Name)) {
+                errors.Add(nameof(request.Name), FormatRequiredField(JourneyMessages.Name));
             }
 
-            var isDescriptionMissing = string.IsNullOrWhiteSpace(request.Description);
-            if (isDescriptionMissing) {
-                AddError(errors, nameof(request.Description));
+            if (string.IsNullOrWhiteSpace(request.Description)) {
+                errors.Add(nameof(request.Description), FormatRequiredField(JourneyMessages.Description));
             }
 
             if (request.CountryId == null) {
-                AddError(errors, nameof(request.CountryId));
+                errors.Add(nameof(request.CountryId), FormatRequiredField(JourneyMessages.CountryId));
             }
 
             if (request.StartDate == null) {
-                AddError(errors, nameof(request.StartDate));
+                errors.Add(nameof(request.StartDate), FormatRequiredField(JourneyMessages.StartDate));
             }
 
             if (string.IsNullOrEmpty(request.Status)) {
-                AddError(errors, nameof(request.Status));
+                errors.Add(nameof(request.Status), FormatRequiredField(JourneyMessages.Status));
             }
 
             return errors;
+        }
+
+        private static string FormatRequiredField(string label) {
+            return string.Format(JourneyMessages.RequiredField, label);
+        }
+
+        private static string FormatMaximumLength(string label, int maxLength) {
+            return string.Format(JourneyMessages.MaximumLength, label, maxLength);
         }
 
         // BR-004: Check each supplied value and compare them only when both are present.
@@ -137,12 +147,12 @@ namespace Ptp.Business.Validation {
             var night = request.DurationNight;
 
             if (day <= 0 || night <= 0) {
-                AddError(errors, "Duration", "DurationMustBePositive");
+                errors.Add(DURATION_FIELD, JourneyMessages.DurationMustBePositive);
                 return;
             }
 
             if (day != null && night != null && Math.Abs(day.Value - night.Value) > 1) {
-                AddError(errors, "Duration", "DurationInvalid");
+                errors.Add(DURATION_FIELD, JourneyMessages.InvalidDuration);
             }
         }
 
@@ -153,7 +163,7 @@ namespace Ptp.Business.Validation {
 
             // BR-003: Only a valid date range can be used to check or initialize duration.
             if (request.EndDate <= request.StartDate) {
-                AddError(errors, nameof(request.EndDate));
+                errors.Add(nameof(request.EndDate), JourneyMessages.EndDateMustFollowStartDate);
                 return;
             }
 
@@ -166,11 +176,11 @@ namespace Ptp.Business.Validation {
         private static void ValidateDurationByDates(JourneyRequestDto request, int maximum,
             Dictionary<string, string> errors) {
             if (request.DurationDay > maximum) {
-                AddError(errors, nameof(request.DurationDay));
+                errors.Add(nameof(request.DurationDay), JourneyMessages.DurationDayExceedsDateRange);
             }
 
             if (request.DurationNight > maximum) {
-                AddError(errors, nameof(request.DurationNight));
+                errors.Add(nameof(request.DurationNight), JourneyMessages.DurationNightExceedsDateRange);
             }
         }
 
@@ -180,20 +190,6 @@ namespace Ptp.Business.Validation {
                 request.DurationDay = dateDifference + 1;
                 request.DurationNight = dateDifference;
             }
-        }
-
-        private static void AddError(Dictionary<string, string> errors, string field, string? messageKey = null) {
-            var key = messageKey ?? field;
-            errors.Add(field, GetMessage(key));
-        }
-
-        private static string GetMessage(string key) {
-            var message = s_messages.GetString(key);
-            if (message == null) {
-                throw new MissingManifestResourceException(key);
-            }
-
-            return message;
         }
     }
 }
