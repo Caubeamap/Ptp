@@ -8,6 +8,8 @@ namespace Ptp.Api.Controllers {
     [ApiController]
     [Route("api/journeys")]
     public class JourneyController : ControllerBase {
+        private const string IF_MATCH_HEADER = "If-Match";
+
         private readonly IJourneyService m_journeyService;
 
         public JourneyController(IJourneyService journeyService) {
@@ -33,13 +35,14 @@ namespace Ptp.Api.Controllers {
         }
 
         [HttpPut("{id:int}")]
-        public async Task<ActionResult<JourneyDetailsDto>> Update(int id, UpdateJourneyRequestDto request) {
-            var journey = await m_journeyService.UpdateAsync(id, request);
+        public async Task<ActionResult<JourneyDetailsDto>> Update(int id, JourneyRequestDto request,
+            [FromHeader(Name = IF_MATCH_HEADER)] string? ifMatch) {
+            var journey = await m_journeyService.UpdateAsync(id, request, ParseRowVersion(ifMatch));
             return Ok(journey);
         }
 
         [HttpDelete("{id:int}")]
-        public async Task<IActionResult> Delete(int id, [FromHeader(Name = "If-Match")] string? ifMatch) {
+        public async Task<IActionResult> Delete(int id, [FromHeader(Name = IF_MATCH_HEADER)] string? ifMatch) {
             await m_journeyService.DeleteAsync(id, ParseRowVersion(ifMatch));
             return NoContent();
         }

@@ -27,12 +27,11 @@ namespace Ptp.Api.ExceptionHandlers {
             } else if (exception is JourneyDeletionNotAllowedException) {
                 context.Response.StatusCode = StatusCodes.Status409Conflict;
                 message = ExceptionMessages.JourneyDeletionNotAllowed;
-            } else if (exception is JourneyConcurrentUpdateException && HttpMethods.IsDelete(context.Request.Method)) {
-                context.Response.StatusCode = StatusCodes.Status412PreconditionFailed;
-                message = ExceptionMessages.JourneyChangedBeforeDeletion;
             } else if (exception is JourneyConcurrentUpdateException) {
-                context.Response.StatusCode = StatusCodes.Status409Conflict;
-                message = ExceptionMessages.JourneyConcurrentUpdate;
+                context.Response.StatusCode = StatusCodes.Status412PreconditionFailed;
+                message = HttpMethods.IsDelete(context.Request.Method)
+                    ? ExceptionMessages.JourneyChangedBeforeDeletion
+                    : ExceptionMessages.JourneyConcurrentUpdate;
             } else {
                 m_logger.LogError(exception, "Unexpected request error. Trace ID: {TraceId}", context.TraceIdentifier);
                 context.Response.StatusCode = StatusCodes.Status500InternalServerError;

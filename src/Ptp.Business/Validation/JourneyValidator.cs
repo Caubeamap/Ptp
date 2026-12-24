@@ -70,24 +70,20 @@ namespace Ptp.Business.Validation {
         }
 
         // Also fills in the default duration when both values are missing and the dates are valid.
-        private static Dictionary<string, string> Validate(JourneyRequestDto request, out bool hasMissingFields) {
+        public static async Task ValidateForSaveAsync(JourneyRequestDto request, ILookupRepository lookupRepository,
+            bool isUpdate, byte[]? rowVersion = null) {
+            request.Status = request.Status?.Trim();
+            request.PlaceIds = request.PlaceIds?.Distinct().ToArray() ?? Array.Empty<int>();
+
             var errors = ValidateRequiredFields(request);
-            hasMissingFields = errors.Count > 0;
+            var hasMissingFields = errors.Count > 0;
             ValidateDuration(request, errors);
             ValidateDates(request, errors);
             ValidateStorageLimits(request, errors);
 
-            if (request is UpdateJourneyRequestDto update) {
-                ValidateRowVersion(update.RowVersion, errors);
+            if (isUpdate) {
+                ValidateRowVersion(rowVersion, errors);
             }
-
-            return errors;
-        }
-
-        public static async Task ValidateForSaveAsync(JourneyRequestDto request, ILookupRepository lookupRepository) {
-            request.Status = request.Status?.Trim();
-            request.PlaceIds = request.PlaceIds?.Distinct().ToArray() ?? Array.Empty<int>();
-            var errors = Validate(request, out var hasMissingFields);
 
             if (request.CountryId is int countryId) {
                 if (!await lookupRepository.CountryExistsAsync(countryId)) {
