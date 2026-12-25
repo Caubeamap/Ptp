@@ -33,10 +33,11 @@ namespace Ptp.Business.Services {
 
         public async Task<JourneyPageDto> GetListAsync(JourneySearchDto search) {
             JourneyValidator.ValidateSearch(search, s_sortKeys.Keys);
+            var filter = BuildFilter(search);
             var page = new JourneyPageDto {
                 Page = search.Page,
                 PageSize = search.PageSize,
-                TotalCount = await m_journeyRepository.CountAsync()
+                TotalCount = await m_journeyRepository.CountAsync(filter)
             };
 
             var offset = (long)(search.Page - 1) * search.PageSize;
@@ -46,7 +47,8 @@ namespace Ptp.Business.Services {
 
             var sortKey = s_sortKeys[search.SortBy];
             var isDescending = search.Direction == "desc";
-            var journeys = await m_journeyRepository.GetPageAsync(sortKey, isDescending, (int)offset, search.PageSize);
+            var journeys = await m_journeyRepository.GetPageAsync(
+                filter, sortKey, isDescending, (int)offset, search.PageSize);
             page.Items = m_mapper.Map<List<JourneyListItemDto>>(journeys);
             return page;
         }
@@ -57,7 +59,7 @@ namespace Ptp.Business.Services {
         }
 
         public async Task<JourneyDetailsDto> CreateAsync(JourneyRequestDto request) {
-            await JourneyValidator.ValidateForSaveAsync(request, m_lookupRepository);
+            await JourneyValidator.ValidateForSaveAsync(request, m_lookupRepository, isUpdate: false);
 
             var journey = new Journey();
             ApplyFields(journey, request);
@@ -68,14 +70,10 @@ namespace Ptp.Business.Services {
             return m_mapper.Map<JourneyDetailsDto>(journey);
         }
 
-        public async Task<JourneyDetailsDto> UpdateAsync(int id, UpdateJourneyRequestDto request) {
-            await JourneyValidator.ValidateForSaveAsync(request, m_lookupRepository);
+        public async Task<JourneyDetailsDto> UpdateAsync(int id, JourneyRequestDto request, byte[]? rowVersion) {
+            await JourneyValidator.ValidateForSaveAsync(request, m_lookupRepository, isUpdate: true, rowVersion);
             var journey = await GetJourneyAsync(id, trackChanges: true);
-
-            // Reject stale requests even when the submitted values match the current journey.
-            if (!journey.RowVersion.SequenceEqual(request.RowVersion!)) {
-                throw new JourneyConcurrentUpdateException(id);
-            }
+            CheckRowVersion(journey, rowVersion!);
 
             ApplyFields(journey, request);
             var journeyPlacesChanged = UpdateJourneyPlaces(journey, request.PlaceIds!);
@@ -83,17 +81,71 @@ namespace Ptp.Business.Services {
                 m_journeyRepository.MarkJourneyForUpdate(journey);
             }
 
+            await SaveExistingJourneysAsync(id);
+            return m_mapper.Map<JourneyDetailsDto>(journey);
+        }
+
+        public async Task DeleteAsync(DeleteJourneyItemDto[] items) {
+            JourneyValidator.ValidateForDelete(items);
+            var ids = items.Select(item => item.Id).ToArray();
+            var journeys = await m_journeyRepository.FindForDeleteAsync(ids);
+
+            foreach (var item in items) {
+                if (!journeys.TryGetValue(item.Id, out var journey)) {
+                    throw new JourneyNotFoundException(item.Id);
+                }
+
+                CheckRowVersion(journey, item.RowVersion!);
+                if (journey.Status != JourneyStatus.Planning) {
+                    throw new JourneyDeletionNotAllowedException(item.Id);
+                }
+            }
+
+            // Delete the entire selection in one transaction after every journey passes validation.
+            m_journeyRepository.RemoveRange(journeys.Values);
+            await SaveExistingJourneysAsync(ids);
+        }
+
+        private static void CheckRowVersion(Journey journey, byte[] rowVersion) {
+            if (!journey.RowVersion.SequenceEqual(rowVersion)) {
+                throw new JourneyConcurrentUpdateException(journey.Id);
+            }
+        }
+
+        private async Task SaveExistingJourneysAsync(params int[] ids) {
+            // EF checks the tracked RowVersion again if the row changed after we read it.
             try {
                 await m_journeyRepository.SaveChangesAsync();
             } catch (DbUpdateConcurrencyException exception) {
+                // A delete can fail on any selected journey. Place edits belong to the single journey being updated.
+                var id = exception.Entries.FirstOrDefault()?.Entity is Journey journey ? journey.Id : ids[0];
                 if (!await m_journeyRepository.ExistsAsync(id)) {
                     throw new JourneyNotFoundException(id, exception);
                 }
 
                 throw new JourneyConcurrentUpdateException(id, exception);
             }
+        }
 
-            return m_mapper.Map<JourneyDetailsDto>(journey);
+        private static Expression<Func<Journey, bool>> BuildFilter(JourneySearchDto search) {
+            var keyword = search.Search?.Trim();
+            JourneyStatus? status = string.IsNullOrEmpty(search.Status)
+                ? null
+                : Enum.Parse<JourneyStatus>(search.Status, true);
+
+            return journey =>
+                (string.IsNullOrEmpty(keyword) ||
+                    journey.Name.Contains(keyword) ||
+                    journey.Description.Contains(keyword)) &&
+                (status == null || journey.Status == status) &&
+                (search.CountryId == null || journey.CountryId == search.CountryId) &&
+                (search.CurrencyId == null || journey.CurrencyId == search.CurrencyId) &&
+                (search.AmountFrom == null || journey.Amount >= search.AmountFrom) &&
+                (search.AmountTo == null || journey.Amount <= search.AmountTo) &&
+                (search.StartDateFrom == null || journey.StartDate >= search.StartDateFrom) &&
+                (search.StartDateTo == null || journey.StartDate <= search.StartDateTo) &&
+                (search.EndDateFrom == null || journey.EndDate >= search.EndDateFrom) &&
+                (search.EndDateTo == null || journey.EndDate <= search.EndDateTo);
         }
 
         private async Task<Journey> GetJourneyAsync(int id, bool trackChanges) {

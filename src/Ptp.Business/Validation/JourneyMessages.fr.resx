@@ -69,8 +69,14 @@
   <data name="InvalidAmount" xml:space="preserve">
     <value>Le montant peut comporter au maximum {0} chiffres avant la virgule et {1} après.</value>
   </data>
+  <data name="InvalidJourneySelection" xml:space="preserve">
+    <value>Sélectionnez au moins un voyage et ne sélectionnez chaque voyage qu'une seule fois.</value>
+  </data>
   <data name="InvalidRowVersion" xml:space="preserve">
     <value>La version du voyage est absente ou incorrecte. Rechargez le voyage et réessayez.</value>
+  </data>
+  <data name="InvalidRange" xml:space="preserve">
+    <value>La borne supérieure doit être supérieure ou égale à la borne inférieure.</value>
   </data>
   <data name="InvalidPage" xml:space="preserve">
     <value>Le numéro de page doit être supérieur ou égal à 1.</value>

@@ -2,8 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Ptp.Api.ExceptionHandlers {
     internal static class InvalidRequestHandler {
-        private const string JSON_PATH_PREFIX = "$.";
-
         // ASP.NET Core detects invalid query and JSON values before the controller runs.
         public static IActionResult CreateResponse(ActionContext context) {
             var errors = new Dictionary<string, string>();
@@ -24,13 +22,14 @@ namespace Ptp.Api.ExceptionHandlers {
             });
         }
 
-        // Match the field names from JourneyValidator, e.g. $.placeIds[0] becomes PlaceIds.
+        // Both $.placeIds[0] and $[0].rowVersion use the first property name as the error key.
         private static string GetFieldName(string jsonPath) {
-            if (!jsonPath.StartsWith(JSON_PATH_PREFIX, StringComparison.Ordinal)) {
+            var separator = jsonPath.IndexOf('.');
+            if (!jsonPath.StartsWith('$') || separator < 0) {
                 return string.Empty;
             }
 
-            var path = jsonPath.Substring(JSON_PATH_PREFIX.Length);
+            var path = jsonPath.Substring(separator + 1);
             var field = path.Split('[', '.')[0];
             if (field.Length == 0) {
                 return string.Empty;

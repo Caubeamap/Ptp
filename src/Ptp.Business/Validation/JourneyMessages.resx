@@ -69,8 +69,14 @@
   <data name="InvalidAmount" xml:space="preserve">
     <value>Amount can have up to {0} digits before the decimal point and {1} after it.</value>
   </data>
+  <data name="InvalidJourneySelection" xml:space="preserve">
+    <value>Select at least one journey and include each journey only once.</value>
+  </data>
   <data name="InvalidRowVersion" xml:space="preserve">
     <value>The journey version is missing or invalid. Reload the journey and try again.</value>
+  </data>
+  <data name="InvalidRange" xml:space="preserve">
+    <value>The upper bound must be greater than or equal to the lower bound.</value>
   </data>
   <data name="InvalidPage" xml:space="preserve">
     <value>Page must be at least 1.</value>

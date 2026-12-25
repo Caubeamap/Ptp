@@ -21,4 +21,13 @@
   <data name="JourneyConcurrentUpdate" xml:space="preserve">
     <value>Un autre utilisateur a modifié ce voyage. Rechargez-le avant d'enregistrer vos modifications.</value>
   </data>
+  <data name="JourneyDeletionNotAllowed" xml:space="preserve">
+    <value>Seuls les voyages en cours de planification peuvent être supprimés.</value>
+  </data>
+  <data name="JourneyChangedBeforeDeletion" xml:space="preserve">
+    <value>Ce voyage a été modifié. Rechargez la liste avant de le supprimer.</value>
+  </data>
+  <data name="JourneySelectionChanged" xml:space="preserve">
+    <value>Un voyage sélectionné a été modifié. Aucun voyage n'a été supprimé. Rechargez la liste et réessayez.</value>
+  </data>
 </root>

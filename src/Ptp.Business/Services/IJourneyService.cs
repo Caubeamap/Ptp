@@ -5,6 +5,7 @@ namespace Ptp.Business.Services {
         Task<JourneyPageDto> GetListAsync(JourneySearchDto search);
         Task<JourneyDetailsDto> GetByIdAsync(int id);
         Task<JourneyDetailsDto> CreateAsync(JourneyRequestDto request);
-        Task<JourneyDetailsDto> UpdateAsync(int id, UpdateJourneyRequestDto request);
+        Task<JourneyDetailsDto> UpdateAsync(int id, JourneyRequestDto request, byte[]? rowVersion);
+        Task DeleteAsync(DeleteJourneyItemDto[] items);
     }
 }

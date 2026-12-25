@@ -23,41 +23,40 @@ Accept: application/json
 GET {{Ptp.Api_HostAddress}}/api/currencies
 Accept: application/json
 
-### B01 | 201 | BR-006, BR-008 | Create one journey with two places
-# Expect a Location header, id, rowVersion, durationDay = 3 and durationNight = 2.
+### B01 | 201 | BR-008 | Create a journey with the required fields
 # @name createJourney
 POST {{Ptp.Api_HostAddress}}/api/journeys
 Content-Type: application/json
 
 {
   "name": "Japan Trip",
-    "description": "Travel to Japan",
-    "countryId": 3,
-    "startDate": "2027-01-10",
-    "status": "Planning"
+  "description": "Travel to Japan",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning"
 }
 
-###
+### B02 | 200 | BR-010 | Load the journey and its current version
+# @name editJourney
+GET {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
+Accept: application/json
+
+### B03 | 200 | BR-011 | Update the journey. Repeat without a new GET to test 412.
 # @name updateJourney
-PUT {{Ptp.Api_HostAddress}}/api/journeys/11
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{editJourney.response.body.$.id}}
+If-Match: "{{editJourney.response.body.$.rowVersion}}"
 Content-Type: application/json
 Accept: application/json
 
 {
-    "name": "Japan Trip",
-    "description": "Travel to Japan",
-    "countryId": 4,
-    "startDate": "2027-01-10",
-    "status": "Planning",
-    "endDate": "2027-01-12",
-    "rowVersion": "{{editJourney.response.body.$.rowVersion}}",
-    "durationDay": 3
+  "name": "Japan Trip",
+  "description": "Travel to Japan",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-10",
+  "status": "Planning",
+  "endDate": "2027-01-12",
+  "durationDay": 3
 }
-
-###
-# @name editJourney
-GET {{Ptp.Api_HostAddress}}/api/journeys/11
-Accept: application/json
 
 ### test validate
 POST {{Ptp.Api_HostAddress}}/api/journeys
@@ -85,3 +84,122 @@ Accept: application/json
 ### BR-013 | 400 | All four query parameters are invalid
 GET {{Ptp.Api_HostAddress}}/api/journeys?page=0&pageSize=101&sortBy=id&direction=up
 Accept: application/json
+
+### BR-014, BR-015 | 200 | Match name or description, sorted by start date ascending
+GET {{Ptp.Api_HostAddress}}/api/journeys?search=train
+Accept: application/json
+
+### BR-014 | 200 | Combine filters (Kansai by train in the seed data)
+GET {{Ptp.Api_HostAddress}}/api/journeys?search=train&status=Finished&countryId={{countryId}}&currencyId={{currencyId}}
+Accept: application/json
+
+### BR-014 | 200 | Inclusive amount range and independent date bounds
+GET {{Ptp.Api_HostAddress}}/api/journeys?amountFrom=1000&amountTo=2000&startDateFrom=2026-01-01&endDateTo=2027-12-31
+Accept: application/json
+
+### BR-014 | 400 | Reversed range, localized error on AmountTo
+GET {{Ptp.Api_HostAddress}}/api/journeys?amountFrom=2000&amountTo=1000
+Accept: application/json
+Accept-Language: fr
+
+### BR-018 | 201 | Run this sequence in order. Create a separate journey for the delete test.
+# @name deleteExample
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Delete example",
+  "description": "Test deleting a journey with two places.",
+  "countryId": {{countryId}},
+  "placeIds": [{{kyotoId}}, {{tokyoId}}],
+  "startDate": "2027-01-10",
+  "status": "InProgress"
+}
+
+### BR-018 | 409 | InProgress cannot be deleted, even by a direct API call
+DELETE {{Ptp.Api_HostAddress}}/api/journeys/{{deleteExample.response.body.$.id}}
+If-Match: "{{deleteExample.response.body.$.rowVersion}}"
+Accept-Language: fr
+
+### BR-019 | 200 | Change the example to Planning and get its new version
+# @name planningExample
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{deleteExample.response.body.$.id}}
+If-Match: "{{deleteExample.response.body.$.rowVersion}}"
+Content-Type: application/json
+
+{
+  "name": "Delete example",
+  "description": "Test deleting a journey with two places.",
+  "countryId": {{countryId}},
+  "placeIds": [{{kyotoId}}, {{tokyoId}}],
+  "startDate": "2027-01-10",
+  "status": "Planning"
+}
+
+### BR-019 | 412 | The original version is stale
+DELETE {{Ptp.Api_HostAddress}}/api/journeys/{{planningExample.response.body.$.id}}
+If-Match: "{{deleteExample.response.body.$.rowVersion}}"
+
+### BR-019 | 204 | Delete the example with the current version. Repeat for 404.
+DELETE {{Ptp.Api_HostAddress}}/api/journeys/{{planningExample.response.body.$.id}}
+If-Match: "{{planningExample.response.body.$.rowVersion}}"
+
+### BR-021 | 201 | Run the next requests in order. Create a Planning journey.
+# @name firstSelected
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Kyoto",
+  "description": "Visit the temples.",
+  "countryId": {{countryId}},
+  "placeIds": [{{kyotoId}}],
+  "startDate": "2027-01-10",
+  "status": "Planning"
+}
+
+### BR-021 | 201 | Create a second journey that cannot be deleted yet.
+# @name secondSelected
+POST {{Ptp.Api_HostAddress}}/api/journeys
+Content-Type: application/json
+
+{
+  "name": "Tokyo",
+  "description": "Visit the museums.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-12",
+  "status": "InProgress"
+}
+
+### BR-021 | 409 | Mixed selection. Both journeys must remain.
+POST {{Ptp.Api_HostAddress}}/api/journeys/bulk-delete
+Content-Type: application/json
+
+[
+  { "id": {{firstSelected.response.body.$.id}}, "rowVersion": "{{firstSelected.response.body.$.rowVersion}}" },
+  { "id": {{secondSelected.response.body.$.id}}, "rowVersion": "{{secondSelected.response.body.$.rowVersion}}" }
+]
+
+### BR-022 | 200 | Change the second journey to Planning.
+# @name secondPlanning
+PUT {{Ptp.Api_HostAddress}}/api/journeys/{{secondSelected.response.body.$.id}}
+If-Match: "{{secondSelected.response.body.$.rowVersion}}"
+Content-Type: application/json
+
+{
+  "name": "Tokyo",
+  "description": "Visit the museums.",
+  "countryId": {{countryId}},
+  "startDate": "2027-01-12",
+  "status": "Planning"
+}
+
+### BR-022 | 204 | Delete both with current versions. Repeat for 404.
+# To test a stale version first, repeat the BR-021 bulk request above. Expect 409.
+POST {{Ptp.Api_HostAddress}}/api/journeys/bulk-delete
+Content-Type: application/json
+
+[
+  { "id": {{firstSelected.response.body.$.id}}, "rowVersion": "{{firstSelected.response.body.$.rowVersion}}" },
+  { "id": {{secondPlanning.response.body.$.id}}, "rowVersion": "{{secondPlanning.response.body.$.rowVersion}}" }
+]

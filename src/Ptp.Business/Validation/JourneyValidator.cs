@@ -14,11 +14,31 @@ namespace Ptp.Business.Validation {
         private const int ROW_VERSION_LENGTH = 8;
         private const int MAX_PAGE_SIZE = 100;
         private const string DURATION_FIELD = "Duration";
+        private const string SELECTION_FIELD = "Selection";
 
         private static readonly string[] s_statusNames = Enum.GetNames<JourneyStatus>();
 
         public static void ValidateSearch(JourneySearchDto search, IEnumerable<string> sortableColumns) {
             var errors = new Dictionary<string, string>();
+            search.Status = search.Status?.Trim();
+            if (IsInvalidStatus(search.Status)) {
+                errors.Add(nameof(search.Status), JourneyMessages.InvalidStatus);
+            }
+
+            ValidateAmount(search.AmountFrom, nameof(search.AmountFrom), errors);
+            ValidateAmount(search.AmountTo, nameof(search.AmountTo), errors);
+            if (search.AmountFrom > search.AmountTo) {
+                errors.TryAdd(nameof(search.AmountTo), JourneyMessages.InvalidRange);
+            }
+
+            if (search.StartDateFrom > search.StartDateTo) {
+                errors.Add(nameof(search.StartDateTo), JourneyMessages.InvalidRange);
+            }
+
+            if (search.EndDateFrom > search.EndDateTo) {
+                errors.Add(nameof(search.EndDateTo), JourneyMessages.InvalidRange);
+            }
+
             if (search.Page < 1) {
                 errors.Add(nameof(search.Page), JourneyMessages.InvalidPage);
             }
@@ -35,30 +55,44 @@ namespace Ptp.Business.Validation {
                 errors.Add(nameof(search.Direction), JourneyMessages.InvalidSortDirection);
             }
 
-            if (errors.Count > 0) {
-                throw new JourneyValidationException(JourneyMessages.InvalidSummary, errors);
+            ThrowIfInvalid(errors);
+        }
+
+        public static void ValidateForDelete(DeleteJourneyItemDto[] items) {
+            var errors = new Dictionary<string, string>();
+            if (items.Length == 0 || items.Any(item => item == null)
+                || items.DistinctBy(item => item.Id).Count() != items.Length) {
+                errors.Add(SELECTION_FIELD, JourneyMessages.InvalidJourneySelection);
+            } else {
+                foreach (var item in items) {
+                    ValidateRowVersion(item.RowVersion, errors);
+                }
+            }
+
+            ThrowIfInvalid(errors);
+        }
+
+        private static void ValidateRowVersion(byte[]? rowVersion, Dictionary<string, string> errors) {
+            if (rowVersion?.Length != ROW_VERSION_LENGTH) {
+                errors.TryAdd(nameof(Journey.RowVersion), JourneyMessages.InvalidRowVersion);
             }
         }
 
         // Also fills in the default duration when both values are missing and the dates are valid.
-        private static Dictionary<string, string> Validate(JourneyRequestDto request, out bool hasMissingFields) {
+        public static async Task ValidateForSaveAsync(JourneyRequestDto request, ILookupRepository lookupRepository,
+            bool isUpdate, byte[]? rowVersion = null) {
+            request.Status = request.Status?.Trim();
+            request.PlaceIds = request.PlaceIds?.Distinct().ToArray() ?? Array.Empty<int>();
+
             var errors = ValidateRequiredFields(request);
-            hasMissingFields = errors.Count > 0;
+            var hasMissingFields = errors.Count > 0;
             ValidateDuration(request, errors);
             ValidateDates(request, errors);
             ValidateStorageLimits(request, errors);
 
-            if (request is UpdateJourneyRequestDto update && update.RowVersion?.Length != ROW_VERSION_LENGTH) {
-                errors.Add(nameof(update.RowVersion), JourneyMessages.InvalidRowVersion);
+            if (isUpdate) {
+                ValidateRowVersion(rowVersion, errors);
             }
-
-            return errors;
-        }
-
-        public static async Task ValidateForSaveAsync(JourneyRequestDto request, ILookupRepository lookupRepository) {
-            request.Status = request.Status?.Trim();
-            request.PlaceIds = request.PlaceIds?.Distinct().ToArray() ?? Array.Empty<int>();
-            var errors = Validate(request, out var hasMissingFields);
 
             if (request.CountryId is int countryId) {
                 if (!await lookupRepository.CountryExistsAsync(countryId)) {
@@ -73,6 +107,10 @@ namespace Ptp.Business.Validation {
                 errors.Add(nameof(request.CurrencyId), JourneyMessages.InvalidCurrency);
             }
 
+            ThrowIfInvalid(errors, hasMissingFields);
+        }
+
+        private static void ThrowIfInvalid(Dictionary<string, string> errors, bool hasMissingFields = false) {
             if (errors.Count > 0) {
                 var summary = hasMissingFields ? JourneyMessages.RequiredSummary : JourneyMessages.InvalidSummary;
                 throw new JourneyValidationException(summary, errors);
@@ -91,18 +129,26 @@ namespace Ptp.Business.Validation {
                 errors.Add(nameof(request.Description), message);
             }
 
-            if (!string.IsNullOrEmpty(request.Status)
-                && !s_statusNames.Contains(request.Status, StringComparer.OrdinalIgnoreCase)) {
+            if (IsInvalidStatus(request.Status)) {
                 errors.Add(nameof(request.Status), JourneyMessages.InvalidStatus);
             }
 
-            if (request.Amount != null) {
-                var amount = request.Amount.Value;
-                if (amount > MAX_AMOUNT || amount < -MAX_AMOUNT || decimal.Round(amount, AMOUNT_SCALE) != amount) {
-                    var integerDigits = decimal.Truncate(MAX_AMOUNT).ToString(CultureInfo.InvariantCulture).Length;
-                    var message = string.Format(JourneyMessages.InvalidAmount, integerDigits, AMOUNT_SCALE);
-                    errors.Add(nameof(request.Amount), message);
-                }
+            ValidateAmount(request.Amount, nameof(request.Amount), errors);
+        }
+
+        private static bool IsInvalidStatus(string? status) {
+            return !string.IsNullOrEmpty(status) && !s_statusNames.Contains(status, StringComparer.OrdinalIgnoreCase);
+        }
+
+        private static void ValidateAmount(decimal? amount, string field, Dictionary<string, string> errors) {
+            if (amount == null) {
+                return;
+            }
+
+            var value = amount.Value;
+            if (value > MAX_AMOUNT || value < -MAX_AMOUNT || decimal.Round(value, AMOUNT_SCALE) != value) {
+                var integerDigits = decimal.Truncate(MAX_AMOUNT).ToString(CultureInfo.InvariantCulture).Length;
+                errors.Add(field, string.Format(JourneyMessages.InvalidAmount, integerDigits, AMOUNT_SCALE));
             }
         }
 
