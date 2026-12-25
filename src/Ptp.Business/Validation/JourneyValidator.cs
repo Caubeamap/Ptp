@@ -62,8 +62,8 @@ namespace Ptp.Business.Validation {
 
         public static void ValidateForDelete(DeleteJourneyItemDto[] items) {
             var errors = new Dictionary<string, string>();
-            if (items.Length == 0 || items.Any(item => item == null)
-                || items.DistinctBy(item => item.Id).Count() != items.Length) {
+            if (items.Length == 0 || items.Any(item => item == null) ||
+                items.DistinctBy(item => item.Id).Count() != items.Length) {
                 errors.Add(SELECTION_FIELD, Messages.InvalidJourneySelection);
             } else {
                 foreach (var item in items) {
@@ -98,8 +98,8 @@ namespace Ptp.Business.Validation {
             if (request.CountryId is int countryId) {
                 if (!await lookupRepository.CountryExistsAsync(countryId)) {
                     errors.Add(nameof(request.CountryId), Messages.InvalidCountry);
-                } else if (request.PlaceIds.Length > 0
-                    && !await lookupRepository.PlacesBelongToCountryAsync(countryId, request.PlaceIds)) {
+                } else if (request.PlaceIds.Length > 0 &&
+                    !await lookupRepository.PlacesBelongToCountryAsync(countryId, request.PlaceIds)) {
                     errors.Add(nameof(request.PlaceIds), Messages.InvalidPlaces);
                 }
             }
@@ -124,8 +124,8 @@ namespace Ptp.Business.Validation {
                 errors.Add(nameof(request.Name), message);
             }
 
-            if (request.Description?.Length > MAX_DESCRIPTION_LENGTH
-                && !errors.ContainsKey(nameof(request.Description))) {
+            if (request.Description?.Length > MAX_DESCRIPTION_LENGTH &&
+                !errors.ContainsKey(nameof(request.Description))) {
                 var message = FormatMaximumLength(Messages.Description, MAX_DESCRIPTION_LENGTH);
                 errors.Add(nameof(request.Description), message);
             }
