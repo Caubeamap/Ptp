@@ -19,18 +19,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Update="ExceptionHandlers\*Messages.resx">
-      <StronglyTypedLanguage>C#</StronglyTypedLanguage>
-      <StronglyTypedNamespace>$(RootNamespace).ExceptionHandlers</StronglyTypedNamespace>
-      <StronglyTypedClassName>%(Filename)</StronglyTypedClassName>
-      <StronglyTypedFileName>$(IntermediateOutputPath)%(Filename).g.cs</StronglyTypedFileName>
-    </EmbeddedResource>
-  </ItemGroup>
-
-  <Target Name="GenerateMessagesForIntelliSense" BeforeTargets="CoreCompile"
-          Condition="'$(DesignTimeBuild)' == 'true'" DependsOnTargets="PrepareResources" />
-
-  <ItemGroup>
     <ProjectReference Include="..\Ptp.Business\Ptp.Business.csproj" />
     <ProjectReference Include="..\Ptp.Data\Ptp.Data.csproj" />
   </ItemGroup>

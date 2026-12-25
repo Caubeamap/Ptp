@@ -11,11 +11,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Update="Validation\*Messages.resx">
+    <EmbeddedResource Update="Localization\Messages.resx">
       <StronglyTypedLanguage>C#</StronglyTypedLanguage>
-      <StronglyTypedNamespace>$(RootNamespace).Validation</StronglyTypedNamespace>
+      <StronglyTypedNamespace>$(RootNamespace).Localization</StronglyTypedNamespace>
       <StronglyTypedClassName>%(Filename)</StronglyTypedClassName>
       <StronglyTypedFileName>$(IntermediateOutputPath)%(Filename).g.cs</StronglyTypedFileName>
+      <PublicClass>true</PublicClass>
     </EmbeddedResource>
   </ItemGroup>
 
