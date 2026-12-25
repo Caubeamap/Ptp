@@ -5,6 +5,7 @@ using Ptp.Business.Dtos;
 using Ptp.Business.Exceptions;
 using Ptp.Business.Validation;
 using Ptp.Data.Entities;
+using Ptp.Data.Enums;
 using Ptp.Data.Repositories;
 
 namespace Ptp.Business.Services {

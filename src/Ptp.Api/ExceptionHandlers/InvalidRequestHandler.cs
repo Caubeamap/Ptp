@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Ptp.Business.Localization;
 
 namespace Ptp.Api.ExceptionHandlers {
     internal static class InvalidRequestHandler {
@@ -12,12 +13,12 @@ namespace Ptp.Api.ExceptionHandlers {
 
                 var field = HttpMethods.IsGet(context.HttpContext.Request.Method) ? entry.Key : GetFieldName(entry.Key);
                 if (field.Length > 0) {
-                    errors[field] = RequestMessages.InvalidValue;
+                    errors[field] = Messages.InvalidValue;
                 }
             }
 
             return new BadRequestObjectResult(new {
-                message = RequestMessages.InvalidRequest,
+                message = Messages.InvalidRequest,
                 errors
             });
         }

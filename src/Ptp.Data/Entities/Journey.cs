@@ -1,3 +1,5 @@
+using Ptp.Data.Enums;
+
 namespace Ptp.Data.Entities {
     public class Journey {
         public int Id { get; set; }
