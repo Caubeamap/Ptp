@@ -41,14 +41,14 @@ Content-Type: application/json
 GET {{Ptp.Api_HostAddress}}/api/journeys/{{createJourney.response.body.$.id}}
 Accept: application/json
 
-### B03 | 200 | BR-011 | Update the journey. Repeat without a new GET to test 412.
+### B03 | 200 | BR-011 | Update the journey. Repeat without a new GET to test 409.
 # @name updateJourney
 PUT {{Ptp.Api_HostAddress}}/api/journeys/{{editJourney.response.body.$.id}}
-If-Match: "{{editJourney.response.body.$.rowVersion}}"
 Content-Type: application/json
 Accept: application/json
 
 {
+  "rowVersion": "{{editJourney.response.body.$.rowVersion}}",
   "name": "Japan Trip",
   "description": "Travel to Japan",
   "countryId": {{countryId}},
@@ -117,17 +117,17 @@ Content-Type: application/json
 }
 
 ### BR-018 | 409 | InProgress cannot be deleted, even by a direct API call
-DELETE {{Ptp.Api_HostAddress}}/api/journeys/{{deleteExample.response.body.$.id}}
-If-Match: "{{deleteExample.response.body.$.rowVersion}}"
+# In a query string, encode any + in a Base64 version as %2B.
+DELETE {{Ptp.Api_HostAddress}}/api/journeys/{{deleteExample.response.body.$.id}}?rowVersion={{deleteExample.response.body.$.rowVersion}}
 Accept-Language: fr
 
 ### BR-019 | 200 | Change the example to Planning and get its new version
 # @name planningExample
 PUT {{Ptp.Api_HostAddress}}/api/journeys/{{deleteExample.response.body.$.id}}
-If-Match: "{{deleteExample.response.body.$.rowVersion}}"
 Content-Type: application/json
 
 {
+  "rowVersion": "{{deleteExample.response.body.$.rowVersion}}",
   "name": "Delete example",
   "description": "Test deleting a journey with two places.",
   "countryId": {{countryId}},
@@ -136,13 +136,11 @@ Content-Type: application/json
   "status": "Planning"
 }
 
-### BR-019 | 412 | The original version is stale
-DELETE {{Ptp.Api_HostAddress}}/api/journeys/{{planningExample.response.body.$.id}}
-If-Match: "{{deleteExample.response.body.$.rowVersion}}"
+### BR-019 | 409 | The original version is stale
+DELETE {{Ptp.Api_HostAddress}}/api/journeys/{{planningExample.response.body.$.id}}?rowVersion={{deleteExample.response.body.$.rowVersion}}
 
 ### BR-019 | 204 | Delete the example with the current version. Repeat for 404.
-DELETE {{Ptp.Api_HostAddress}}/api/journeys/{{planningExample.response.body.$.id}}
-If-Match: "{{planningExample.response.body.$.rowVersion}}"
+DELETE {{Ptp.Api_HostAddress}}/api/journeys/{{planningExample.response.body.$.id}}?rowVersion={{planningExample.response.body.$.rowVersion}}
 
 ### BR-021 | 201 | Run the next requests in order. Create a Planning journey.
 # @name firstSelected
@@ -183,10 +181,10 @@ Content-Type: application/json
 ### BR-022 | 200 | Change the second journey to Planning.
 # @name secondPlanning
 PUT {{Ptp.Api_HostAddress}}/api/journeys/{{secondSelected.response.body.$.id}}
-If-Match: "{{secondSelected.response.body.$.rowVersion}}"
 Content-Type: application/json
 
 {
+  "rowVersion": "{{secondSelected.response.body.$.rowVersion}}",
   "name": "Tokyo",
   "description": "Visit the museums.",
   "countryId": {{countryId}},

@@ -81,8 +81,7 @@ namespace Ptp.Business.Validation {
         }
 
         // Also fills in the default duration when both values are missing and the dates are valid.
-        public static async Task ValidateForSaveAsync(JourneyRequestDto request, ILookupRepository lookupRepository,
-            bool isUpdate, byte[]? rowVersion = null) {
+        public static async Task ValidateForSaveAsync(JourneyRequestDto request, ILookupRepository lookupRepository) {
             request.Status = request.Status?.Trim();
             request.PlaceIds = request.PlaceIds?.Distinct().ToArray() ?? Array.Empty<int>();
 
@@ -92,8 +91,8 @@ namespace Ptp.Business.Validation {
             ValidateDates(request, errors);
             ValidateStorageLimits(request, errors);
 
-            if (isUpdate) {
-                ValidateRowVersion(rowVersion, errors);
+            if (request is UpdateJourneyRequestDto update) {
+                ValidateRowVersion(update.RowVersion, errors);
             }
 
             if (request.CountryId is int countryId) {

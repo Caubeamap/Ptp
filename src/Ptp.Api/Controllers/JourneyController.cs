@@ -1,6 +1,4 @@
-using System.Buffers.Text;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Net.Http.Headers;
 using Ptp.Business.Dtos;
 using Ptp.Business.Services;
 
@@ -8,8 +6,6 @@ namespace Ptp.Api.Controllers {
     [ApiController]
     [Route("api/journeys")]
     public class JourneyController : ControllerBase {
-        private const string IF_MATCH_HEADER = "If-Match";
-
         private readonly IJourneyService m_journeyService;
 
         public JourneyController(IJourneyService journeyService) {
@@ -35,15 +31,14 @@ namespace Ptp.Api.Controllers {
         }
 
         [HttpPut("{id:int}")]
-        public async Task<ActionResult<JourneyDetailsDto>> Update(int id, JourneyRequestDto request,
-            [FromHeader(Name = IF_MATCH_HEADER)] string? ifMatch) {
-            var journey = await m_journeyService.UpdateAsync(id, request, ParseRowVersion(ifMatch));
+        public async Task<ActionResult<JourneyDetailsDto>> Update(int id, UpdateJourneyRequestDto request) {
+            var journey = await m_journeyService.UpdateAsync(id, request);
             return Ok(journey);
         }
 
         [HttpDelete("{id:int}")]
-        public async Task<IActionResult> Delete(int id, [FromHeader(Name = IF_MATCH_HEADER)] string? ifMatch) {
-            var item = new DeleteJourneyItemDto { Id = id, RowVersion = ParseRowVersion(ifMatch) };
+        public async Task<IActionResult> Delete(int id, [FromQuery] byte[]? rowVersion) {
+            var item = new DeleteJourneyItemDto { Id = id, RowVersion = rowVersion };
             await m_journeyService.DeleteAsync([item]);
             return NoContent();
         }
@@ -52,16 +47,6 @@ namespace Ptp.Api.Controllers {
         public async Task<IActionResult> DeleteSelected(DeleteJourneyItemDto[] items) {
             await m_journeyService.DeleteAsync(items);
             return NoContent();
-        }
-
-        private static byte[]? ParseRowVersion(string? ifMatch) {
-            // Require one strong, quoted version from the selected row.
-            if (!EntityTagHeaderValue.TryParse(ifMatch, out var tag) || tag.IsWeak || tag == EntityTagHeaderValue.Any) {
-                return null;
-            }
-
-            var value = HeaderUtilities.RemoveQuotes(tag.Tag).ToString();
-            return Base64.IsValid(value) ? Convert.FromBase64String(value) : null;
         }
     }
 }

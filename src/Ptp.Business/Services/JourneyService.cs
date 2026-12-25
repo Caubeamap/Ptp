@@ -60,7 +60,7 @@ namespace Ptp.Business.Services {
         }
 
         public async Task<JourneyDetailsDto> CreateAsync(JourneyRequestDto request) {
-            await JourneyValidator.ValidateForSaveAsync(request, m_lookupRepository, isUpdate: false);
+            await JourneyValidator.ValidateForSaveAsync(request, m_lookupRepository);
 
             var journey = new Journey();
             ApplyFields(journey, request);
@@ -71,10 +71,10 @@ namespace Ptp.Business.Services {
             return m_mapper.Map<JourneyDetailsDto>(journey);
         }
 
-        public async Task<JourneyDetailsDto> UpdateAsync(int id, JourneyRequestDto request, byte[]? rowVersion) {
-            await JourneyValidator.ValidateForSaveAsync(request, m_lookupRepository, isUpdate: true, rowVersion);
+        public async Task<JourneyDetailsDto> UpdateAsync(int id, UpdateJourneyRequestDto request) {
+            await JourneyValidator.ValidateForSaveAsync(request, m_lookupRepository);
             var journey = await GetJourneyAsync(id, trackChanges: true);
-            CheckRowVersion(journey, rowVersion!);
+            CheckRowVersion(journey, request.RowVersion!);
 
             ApplyFields(journey, request);
             var journeyPlacesChanged = UpdateJourneyPlaces(journey, request.PlaceIds!);
