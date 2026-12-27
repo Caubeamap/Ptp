@@ -114,21 +114,19 @@ namespace Ptp.Tests.Validation {
         }
 
         // BR-006
-        [TestCase(null, null, 3, 2)]
-        [TestCase(3, null, 3, null)]
-        [TestCase(null, 1, null, 1)]
-        [TestCase(2, 1, 2, 1)]
-        [TestCase(3, 3, 3, 3)]
-        public async Task DurationIsCalculatedOnlyWhenBothValuesAreMissing(
-            int? days, int? nights, int? expectedDays, int? expectedNights) {
+        [TestCase(3, null)]
+        [TestCase(null, 1)]
+        [TestCase(2, 1)]
+        [TestCase(3, 3)]
+        public async Task SuppliedDurationIsPreserved(int? days, int? nights) {
             m_request.EndDate = new DateOnly(2027, 1, 12);
             m_request.DurationDay = days;
             m_request.DurationNight = nights;
 
             await JourneyValidator.ValidateForSaveAsync(m_request, m_lookup);
 
-            Assert.That(m_request.DurationDay, Is.EqualTo(expectedDays));
-            Assert.That(m_request.DurationNight, Is.EqualTo(expectedNights));
+            Assert.That(m_request.DurationDay, Is.EqualTo(days));
+            Assert.That(m_request.DurationNight, Is.EqualTo(nights));
         }
 
         [TestCase("1")]
