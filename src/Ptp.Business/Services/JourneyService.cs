@@ -82,7 +82,7 @@ namespace Ptp.Business.Services {
                 m_journeyRepository.MarkJourneyForUpdate(journey);
             }
 
-            await SaveExistingJourneysAsync(id);
+            await SaveJourneyChangesAsync(id);
             return m_mapper.Map<JourneyDetailsDto>(journey);
         }
 
@@ -104,7 +104,7 @@ namespace Ptp.Business.Services {
 
             // Delete the entire selection in one transaction after every journey passes validation.
             m_journeyRepository.RemoveRange(journeys.Values);
-            await SaveExistingJourneysAsync(ids);
+            await SaveJourneyChangesAsync(ids);
         }
 
         private static void CheckRowVersion(Journey journey, byte[] rowVersion) {
@@ -113,7 +113,7 @@ namespace Ptp.Business.Services {
             }
         }
 
-        private async Task SaveExistingJourneysAsync(params int[] ids) {
+        private async Task SaveJourneyChangesAsync(params int[] ids) {
             // EF checks the tracked RowVersion again if the row changed after we read it.
             try {
                 await m_journeyRepository.SaveChangesAsync();
