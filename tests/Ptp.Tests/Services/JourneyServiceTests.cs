@@ -24,7 +24,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task CreateSavesOneJourneyWithDistinctPlacesAndCalculatedDuration() {
+        public async Task CreateWithDuplicatePlaceIdsSavesUniquePlacesAndCalculatesDuration() {
             var request = JourneyTestData.CreateRequest<JourneyRequestDto>();
             request.PlaceIds = [7, 9, 7];
             request.EndDate = new DateOnly(2027, 1, 12);
@@ -47,7 +47,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task PlaceOutsideCountryPreventsCreate() {
+        public async Task CreateWithPlaceOutsideCountryRejectsRequestWithoutSaving() {
             var request = JourneyTestData.CreateRequest<JourneyRequestDto>();
             request.PlaceIds = [21];
             m_lookup.PlacesBelongToCountryAsync(1, Arg.Any<int[]>()).Returns(false);
@@ -60,7 +60,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task GetByIdReturnsSelectedPlaceIdsAndVersion() {
+        public async Task GetByIdForExistingJourneyReturnsSelectedPlaceIdsAndRowVersion() {
             var journey = new Journey {
                 Id = 5,
                 RowVersion = BitConverter.GetBytes(2L),
@@ -76,14 +76,14 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public void MissingJourneyCannotBeOpened() {
+        public void GetByIdForMissingJourneyThrowsJourneyNotFoundException() {
             m_repository.FindByIdAsync(5, trackChanges: false).Returns((Journey?)null);
 
             Assert.ThrowsAsync<JourneyNotFoundException>(() => m_service.GetByIdAsync(5));
         }
 
         [Test]
-        public async Task ChangingOnlyPlacesMarksTheJourneyForVersionChecking() {
+        public async Task UpdateWithOnlyPlaceChangesMarksJourneyForVersionCheck() {
             var (journey, request) = PrepareJourneyForUpdate();
             journey.JourneyPlaces = [new JourneyPlace { PlaceId = 7 }, new JourneyPlace { PlaceId = 8 }];
             request.PlaceIds = [8, 9];
@@ -97,7 +97,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task UpdateChangesFieldsWithoutReplacingUnchangedPlaces() {
+        public async Task UpdateWithReorderedPlacesChangesNameAndStatusWithoutChangingPlaces() {
             var (journey, request) = PrepareJourneyForUpdate();
             journey.JourneyPlaces = [new JourneyPlace { PlaceId = 7 }, new JourneyPlace { PlaceId = 8 }];
             request.PlaceIds = [8, 7];
@@ -115,7 +115,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task UpdateClearsOmittedOptionalFields() {
+        public async Task UpdateWithOmittedOptionalFieldsClearsTheirValues() {
             var (journey, request) = PrepareJourneyForUpdate();
             journey.JourneyPlaces.Add(new JourneyPlace { PlaceId = 7 });
             journey.EndDate = new DateOnly(2027, 1, 12);
@@ -135,7 +135,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task StaleVersionPreventsUpdateEvenWhenTheFieldsAreUnchanged() {
+        public async Task UpdateWithUnchangedFieldsRejectsStaleRowVersion() {
             var (journey, request) = PrepareJourneyForUpdate();
             request.RowVersion = BitConverter.GetBytes(1L);
 
@@ -146,7 +146,7 @@ namespace Ptp.Tests.Services {
 
         [TestCase(true, typeof(JourneyConcurrentUpdateException))]
         [TestCase(false, typeof(JourneyNotFoundException))]
-        public void ConflictAtSaveDistinguishesAnEditFromADeletion(bool stillExists, Type expectedException) {
+        public void UpdateWithSaveConflictDistinguishesEditsFromDeletions(bool stillExists, Type expectedException) {
             var (journey, request) = PrepareJourneyForUpdate();
             request.Name = "New trip";
             var conflict = new DbUpdateConcurrencyException();

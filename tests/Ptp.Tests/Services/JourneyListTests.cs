@@ -32,7 +32,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task DefaultPageIncludesAllStatusesAndSortsByStartDateAscending() {
+        public async Task GetListByDefaultIncludesAllStatusesAndSortsByStartDateAscending() {
             var page = await m_service.GetListAsync(new JourneySearchDto());
 
             var matches = m_filter.Compile();
@@ -50,7 +50,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task ThirdPageSkipsTwoPagesAndUsesDescendingAmount() {
+        public async Task GetListForThirdPageSkipsTwoPagesAndSortsByAmountDescending() {
             var search = new JourneySearchDto { Page = 3, PageSize = 4, SortBy = "amount", Direction = "desc" };
 
             var page = await m_service.GetListAsync(search);
@@ -64,7 +64,7 @@ namespace Ptp.Tests.Services {
 
         [TestCase(4)]
         [TestCase(int.MaxValue)]
-        public async Task PageBeyondLastItemKeepsTotalAndSkipsThePageQuery(int pageNumber) {
+        public async Task GetListBeyondLastPageKeepsTotalAndSkipsPageQuery(int pageNumber) {
             var search = new JourneySearchDto { Page = pageNumber, PageSize = 4 };
 
             var page = await m_service.GetListAsync(search);
@@ -75,7 +75,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task InvalidPagingAndSortingAreReportedTogetherBeforeQuerying() {
+        public async Task GetListWithInvalidPagingAndSortingReportsAllErrorsBeforeQuerying() {
             var search = new JourneySearchDto { Page = 0, PageSize = 101, SortBy = "id", Direction = "up" };
 
             var error = Assert.ThrowsAsync<JourneyValidationException>(() => m_service.GetListAsync(search));
@@ -94,7 +94,7 @@ namespace Ptp.Tests.Services {
         [TestCase("country", "Japan")]
         [TestCase("currency", "JPY")]
         [TestCase("status", JourneyStatus.Finished)]
-        public async Task SortColumnSelectsTheCorrespondingValue(string column, object expected) {
+        public async Task GetListWithSelectedSortColumnUsesMatchingProperty(string column, object expected) {
             var journey = new Journey {
                 Name = "Trip",
                 Description = "Old town",
@@ -109,7 +109,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task KeywordMatchesEitherNameOrDescription() {
+        public async Task GetListWithKeywordMatchesNameOrDescription() {
             var search = new JourneySearchDto { Search = " Kyoto " };
 
             var ids = await GetMatchingIdsAsync(search,
@@ -121,7 +121,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task KeywordMustAlsoMatchAllSelectedFilters() {
+        public async Task GetListWithKeywordAndFiltersRequiresAllCriteriaToMatch() {
             var search = new JourneySearchDto {
                 Search = "Kyoto",
                 CountryId = 1,
@@ -140,7 +140,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task AmountRangeIncludesBothBoundsAndExcludesMissingAmounts() {
+        public async Task GetListWithAmountRangeIncludesBothBoundsAndExcludesMissingAmounts() {
             var search = new JourneySearchDto { AmountFrom = 10m, AmountTo = 20m };
 
             var ids = await GetMatchingIdsAsync(search,
@@ -154,7 +154,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task StartFromAndEndToIncludeBothBounds() {
+        public async Task GetListWithStartDateFromAndEndDateToIncludesBothBounds() {
             var start = new DateOnly(2027, 1, 10);
             var end = start.AddDays(2);
             var search = new JourneySearchDto { StartDateFrom = start, EndDateTo = end, SortBy = "endDate" };
@@ -169,7 +169,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task StartToAndEndFromIncludeBothBounds() {
+        public async Task GetListWithStartDateToAndEndDateFromIncludesBothBounds() {
             var start = new DateOnly(2027, 1, 10);
             var end = start.AddDays(2);
             var search = new JourneySearchDto { StartDateTo = start, EndDateFrom = end };

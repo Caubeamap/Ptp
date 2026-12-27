@@ -6,7 +6,7 @@ using Ptp.Business.Validation;
 namespace Ptp.Tests.Validation {
     public class JourneyListValidationTests {
         [Test]
-        public void SearchRejectsUnknownStatusAndReversedRanges() {
+        public void ValidateSearchWithUnknownStatusAndReversedRangesReportsAllErrors() {
             var from = new DateOnly(2027, 1, 10);
             var search = new JourneySearchDto {
                 Status = "Cancelled",
@@ -30,7 +30,7 @@ namespace Ptp.Tests.Validation {
         }
 
         [Test]
-        public void SearchKeepsTheAmountPrecisionErrorWhenRangeIsAlsoReversed() {
+        public void ValidateSearchWithReversedAmountRangePreservesPrecisionError() {
             var search = new JourneySearchDto { AmountFrom = 10, AmountTo = 5.123m };
 
             var error = Assert.Throws<JourneyValidationException>(() =>
@@ -40,14 +40,14 @@ namespace Ptp.Tests.Validation {
         }
 
         [Test]
-        public void DeleteRejectsAnEmptySelection() {
+        public void ValidateForDeleteWithEmptySelectionReportsSelectionError() {
             var error = Assert.Throws<JourneyValidationException>(() => JourneyValidator.ValidateForDelete([]));
 
             Assert.That(error!.Errors["Selection"], Is.EqualTo(Messages.InvalidJourneySelection));
         }
 
         [Test]
-        public void DeleteRejectsDuplicateIdsEvenWithDifferentVersions() {
+        public void ValidateForDeleteRejectsDuplicateIdsEvenWithDifferentVersions() {
             var first = new DeleteJourneyItemDto { Id = 1, RowVersion = BitConverter.GetBytes(1L) };
             var second = new DeleteJourneyItemDto { Id = 1, RowVersion = BitConverter.GetBytes(2L) };
 
@@ -58,7 +58,7 @@ namespace Ptp.Tests.Validation {
         }
 
         [Test]
-        public void DeleteReportsOneVersionErrorForMultipleInvalidVersions() {
+        public void ValidateForDeleteWithMultipleInvalidVersionsReportsOneVersionError() {
             var first = new DeleteJourneyItemDto { Id = 1 };
             var second = new DeleteJourneyItemDto { Id = 2, RowVersion = [1] };
 

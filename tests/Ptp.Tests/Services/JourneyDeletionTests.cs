@@ -31,7 +31,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task SinglePlanningJourneyIsDeleted() {
+        public async Task DeletePlanningJourneySavesOnce() {
             m_journeys.Remove(7);
 
             await m_service.DeleteAsync([m_selection[0]]);
@@ -42,7 +42,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task AllPlanningJourneysAreDeletedInOneSaveRegardlessOfSelectionOrder() {
+        public async Task DeletePlanningJourneysInReverseOrderRemovesAllAndSavesOnce() {
             await m_service.DeleteAsync([m_selection[1], m_selection[0]]);
 
             m_repository.Received(1).RemoveRange(Arg.Is<IEnumerable<Journey>>(rows =>
@@ -52,7 +52,7 @@ namespace Ptp.Tests.Services {
 
         [TestCase(JourneyStatus.InProgress)]
         [TestCase(JourneyStatus.Finished)]
-        public async Task NonPlanningJourneyBlocksTheWholeSelection(JourneyStatus status) {
+        public async Task DeleteNonPlanningJourneyRejectsEntireSelection(JourneyStatus status) {
             m_journeys[7].Status = status;
 
             Assert.ThrowsAsync<JourneyDeletionNotAllowedException>(() => m_service.DeleteAsync(m_selection));
@@ -61,7 +61,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task MissingJourneyBlocksTheWholeSelection() {
+        public async Task DeleteMissingJourneyRejectsEntireSelection() {
             m_journeys.Remove(7);
 
             Assert.ThrowsAsync<JourneyNotFoundException>(() => m_service.DeleteAsync(m_selection));
@@ -70,7 +70,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task StaleVersionOnTheSecondJourneyBlocksTheWholeSelection() {
+        public async Task DeleteWithStaleVersionRejectsEntireSelection() {
             m_journeys[7].RowVersion = BitConverter.GetBytes(13L);
 
             Assert.ThrowsAsync<JourneyConcurrentUpdateException>(() => m_service.DeleteAsync(m_selection));
@@ -79,7 +79,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task ConflictAtSaveChecksTheFailedJourneyInsteadOfTheFirstSelection() {
+        public async Task DeleteWithSaveConflictChecksFailedJourneyInsteadOfFirstSelection() {
             using var context = JourneyTestData.CreateTrackingContext();
             var conflict = Substitute.For<DbUpdateConcurrencyException>();
             conflict.Entries.Returns([context.Entry(m_journeys[7])]);

@@ -20,7 +20,7 @@ namespace Ptp.Tests.Validation {
         // BR-002
         [Test]
         [SetUICulture("en")]
-        public void EmptyRequestReportsAllFiveRequiredFields() {
+        public void ValidateForSaveWithEmptyRequestReportsAllFiveRequiredFields() {
             m_request = new JourneyRequestDto();
 
             var error = GetValidationError();
@@ -34,7 +34,7 @@ namespace Ptp.Tests.Validation {
 
         [Test]
         [SetUICulture("fr")]
-        public void MissingAndInvalidFieldsAreReportedTogetherInFrench() {
+        public void ValidateForSaveInFrenchReportsMissingAndInvalidFieldsTogether() {
             m_request.Name = "  ";
             m_request.EndDate = m_request.StartDate;
             m_request.CountryId = 99;
@@ -52,7 +52,7 @@ namespace Ptp.Tests.Validation {
         }
 
         [Test]
-        public async Task RequiredFieldsAloneAreEnoughToCreate() {
+        public async Task ValidateForSaveWithOnlyRequiredFieldsSkipsOptionalLookups() {
             await JourneyValidator.ValidateForSaveAsync(m_request, m_lookup);
 
             Assert.That(m_request.PlaceIds, Is.Empty);
@@ -65,7 +65,7 @@ namespace Ptp.Tests.Validation {
         // BR-003
         [TestCase(9)]
         [TestCase(10)]
-        public void EndDateMustBeAfterStartDate(int endDay) {
+        public void ValidateForSaveRejectsEndDateOnOrBeforeStartDate(int endDay) {
             m_request.EndDate = new DateOnly(2027, 1, endDay);
 
             var error = GetValidationError();
@@ -79,7 +79,7 @@ namespace Ptp.Tests.Validation {
         [TestCase(0, null)]
         [TestCase(null, -1)]
         [TestCase(-1, 0)]
-        public void NonPositiveDurationReportsOneGroupError(int? days, int? nights) {
+        public void ValidateForSaveWithNonPositiveDurationReportsOneDurationError(int? days, int? nights) {
             m_request.DurationDay = days;
             m_request.DurationNight = nights;
 
@@ -91,7 +91,7 @@ namespace Ptp.Tests.Validation {
 
         [TestCase(3, 1)]
         [TestCase(1, 3)]
-        public void DayAndNightCannotDifferByMoreThanOne(int days, int nights) {
+        public void ValidateForSaveRejectsDaysAndNightsThatDifferByMoreThanOne(int days, int nights) {
             m_request.DurationDay = days;
             m_request.DurationNight = nights;
 
@@ -102,7 +102,7 @@ namespace Ptp.Tests.Validation {
 
         // BR-005
         [Test]
-        public void DurationBeyondDateRangeReportsBothFields() {
+        public void ValidateForSaveWithExcessDurationReportsBothDayAndNightErrors() {
             m_request.EndDate = new DateOnly(2027, 1, 12);
             m_request.DurationDay = 4;
             m_request.DurationNight = 4;
@@ -118,7 +118,7 @@ namespace Ptp.Tests.Validation {
         [TestCase(null, 1)]
         [TestCase(2, 1)]
         [TestCase(3, 3)]
-        public async Task SuppliedDurationIsPreserved(int? days, int? nights) {
+        public async Task ValidateForSaveWithBothDatesPreservesSuppliedDuration(int? days, int? nights) {
             m_request.EndDate = new DateOnly(2027, 1, 12);
             m_request.DurationDay = days;
             m_request.DurationNight = nights;
@@ -131,7 +131,7 @@ namespace Ptp.Tests.Validation {
 
         [TestCase("1")]
         [TestCase("Unknown")]
-        public void InvalidStatusIsRejected(string status) {
+        public void ValidateForSaveRejectsUnknownOrNumericStatus(string status) {
             m_request.Status = status;
 
             var error = GetValidationError();
@@ -141,7 +141,7 @@ namespace Ptp.Tests.Validation {
         }
 
         [Test]
-        public async Task ValuesAtStorageLimitsAreAccepted() {
+        public async Task ValidateForSaveAtStorageLimitsAcceptsValuesAndTrimsStatus() {
             m_request.Name = new string('n', 200);
             m_request.Description = new string('d', 2000);
             m_request.Amount = 9999999999999999.99m;
@@ -153,7 +153,7 @@ namespace Ptp.Tests.Validation {
         }
 
         [Test]
-        public void ValuesAboveStorageLimitsReportTheAllowedSizes() {
+        public void ValidateForSaveAboveStorageLimitsReportsAllowedSizes() {
             m_request.Name = new string('n', 201);
             m_request.Description = new string('d', 2001);
             m_request.Amount = 10000000000000000m;
@@ -167,7 +167,7 @@ namespace Ptp.Tests.Validation {
         }
 
         [Test]
-        public void AmountCannotHaveMoreThanTwoDecimalPlaces() {
+        public void ValidateForSaveRejectsAmountsWithMoreThanTwoDecimalPlaces() {
             m_request.Amount = 1.234m;
 
             var error = GetValidationError();
@@ -178,7 +178,7 @@ namespace Ptp.Tests.Validation {
         [TestCase(null)]
         [TestCase(7)]
         [TestCase(9)]
-        public void UpdateRequiresAnEightByteVersion(int? length) {
+        public void ValidateForSaveOnUpdateRequiresEightByteRowVersion(int? length) {
             var request = JourneyTestData.CreateRequest<UpdateJourneyRequestDto>();
             request.RowVersion = length.HasValue ? new byte[length.Value] : null;
 

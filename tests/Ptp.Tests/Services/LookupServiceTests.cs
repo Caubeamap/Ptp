@@ -16,7 +16,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task CountriesKeepTheirIdsAndNames() {
+        public async Task GetCountriesReturnsCountryIdsAndNames() {
             m_repository.GetCountriesAsync().Returns(new List<Country> { new Country { Id = 3, Name = "Japan" } });
 
             var countries = await m_service.GetCountriesAsync();
@@ -26,7 +26,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task PlacesAreRequestedForTheSelectedCountry() {
+        public async Task GetPlacesByCountryIdReturnsPlaceIdsAndNamesForSelectedCountry() {
             var kyoto = new Place { Id = 7, Name = "Kyoto", CountryId = 3 };
             m_repository.GetPlacesByCountryIdAsync(3).Returns(new List<Place> { kyoto });
 
@@ -37,7 +37,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task UnknownCountryReturnsAnEmptyPlaceList() {
+        public async Task GetPlacesByCountryIdForUnknownCountryReturnsEmptyList() {
             m_repository.GetPlacesByCountryIdAsync(99).Returns(new List<Place>());
 
             var places = await m_service.GetPlacesByCountryIdAsync(99);
@@ -46,7 +46,7 @@ namespace Ptp.Tests.Services {
         }
 
         [Test]
-        public async Task CurrenciesKeepTheirIdsAndCodes() {
+        public async Task GetCurrenciesReturnsCurrencyIdsAndCodes() {
             m_repository.GetCurrenciesAsync().Returns(new List<Currency> { new Currency { Id = 2, Code = "EUR" } });
 
             var currencies = await m_service.GetCurrenciesAsync();

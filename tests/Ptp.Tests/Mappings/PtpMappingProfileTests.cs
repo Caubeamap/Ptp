@@ -5,12 +5,12 @@ using Ptp.Data.Enums;
 namespace Ptp.Tests.Mappings {
     public class PtpMappingProfileTests {
         [Test]
-        public void AllDestinationPropertiesAreMapped() {
+        public void ValidateMappingProfileFindsNoConfigurationErrors() {
             TestMapper.Instance.ConfigurationProvider.AssertConfigurationIsValid();
         }
 
         [Test]
-        public void ListItemsMapCountryStatusVersionAndOptionalCurrency() {
+        public void MapJourneyListItemsIncludesCountryStatusRowVersionAndOptionalCurrency() {
             var journey = new Journey {
                 Country = new Country { Code = "JP", Name = "Japan" },
                 Currency = new Currency { Code = "JPY" },
