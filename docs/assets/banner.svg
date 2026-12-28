@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 400" width="1600" height="400" role="img" aria-labelledby="title desc">
+  <title id="title">Personal Travel Plan</title>
+  <desc id="desc">A flight over mountain peaks and a lakeside railway. Journey API built with ASP.NET Core 10, EF Core 10, SQL Server and NUnit.</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".24">
+      <stop stop-color="#071c33"/><stop offset=".44" stop-color="#0b3046"/>
+      <stop offset=".76" stop-color="#116779"/><stop offset="1" stop-color="#39a598"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#ffdf95" stop-opacity=".58"/><stop offset="1" stop-color="#ffdf95" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fff3ba"/><stop offset="1" stop-color="#ffa962"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#64d2bd"/><stop offset="1" stop-color="#147582"/>
+    </linearGradient>
+    <pattern id="grid" width="61" height="61" patternUnits="userSpaceOnUse">
+      <path d="M61 0H0V61" fill="none" stroke="#b3f5ef" stroke-opacity=".115"/>
+    </pattern>
+    <pattern id="arches" width="56" height="110" patternUnits="userSpaceOnUse" y="318">
+      <path fill="#09293b" fill-rule="evenodd" d="M0 0H56V110H0ZM7 110V38a21 21 0 0 1 42 0v72Z"/>
+    </pattern>
+    <pattern id="windows" width="13" height="8" patternUnits="userSpaceOnUse">
+      <rect width="10" height="6" rx="1.5" fill="#124555"/>
+    </pattern>
+    <path id="pine" d="M0 0l-10 27 5-1-10 23 7-2-13 26h18v12h6V73h18L8 47l7 2L5 26l5 1Z"/>
+    <path id="star" d="M0-8 1.5-1.5 8 0 1.5 1.5 0 8-1.5 1.5-8 0-1.5-1.5Z"/>
+    <clipPath id="frame"><rect width="1600" height="400" rx="22"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1600" height="400" fill="url(#sky)"/>
+    <rect width="1600" height="400" fill="url(#grid)"/>
+    <circle cx="1324" cy="198" r="323" fill="url(#halo)"/>
+    <circle cx="1324" cy="198" r="112" fill="url(#sun)"/>
+    <g fill="none" stroke="#fff3c6" opacity=".23">
+      <circle cx="1324" cy="198" r="126"/><circle cx="1324" cy="198" r="155"/>
+    </g>
+    <g fill="#d1fff1">
+      <use href="#star" x="784" y="81"/><use href="#star" x="1224" y="39"/>
+      <use href="#star" x="1481" y="79"/><use href="#star" x="956" y="159"/>
+      <circle cx="1110" cy="72" r="2.8"/><circle cx="872" cy="42" r="2"/>
+      <circle cx="1244" cy="121" r="2.6"/><circle cx="1555" cy="39" r="2.4"/>
+    </g>
+    <g fill="#fff5d2" opacity=".7">
+      <path d="M1151 173h186l-35-5h-33l-21-6h-38l-27 8Z"/>
+      <path d="M1389 134h148l-48-5h-27l-17-3-28 6Z"/>
+    </g>
+
+    <!-- Snowfields, lake and the rail crossing -->
+    <path fill="#6bb5ac" d="M921 307l147-99 39 15 71-52 18 18 23-8 51 41 47-16 33 20 93-45 157 51v168H921Z"/>
+    <path fill="#27868a" d="M1100 279l145-56 49 14 57-53 19 9 76-75 45 45 22-6 87 74v94h-500Z"/>
+    <path fill="#d7f1d2" d="M1370 193l76-75 45 45 22-6 40 34-45-21-11 12-36-26 9 23-30-24-16 24 1-18Z"/>
+    <path fill="#16586b" d="M867 299l136-123 22 8 49-60 43 39 19 1 66 63 25-8 91 64-6 27Z"/>
+    <path fill="#a4ded2" d="M972 204l31-28 22 8 49-60 43 39 19 1 38 37-43-22-11 6-37-33 7 30-23-14-33 42 5-20-16 7-17-8Z"/>
+    <path fill="#0e4357" d="M1074 124l-114 143-63 26 108-113 20 4Z"/>
+    <path fill="#1c7479" d="M1600 166l-56 23-49 38-74-9-45 32-151 37h375Z"/>
+    <path fill="url(#water)" d="M931 276h669v124H931Z"/>
+    <path fill="#ffe5a2" opacity=".8" d="M1248 279h143l-76 5 43 3-88 3 60-5Zm35 15h68l-55 2Zm17 43h78l-101 5Zm-48 20h84l-45 3Zm44 19h57l-91 4Z"/>
+    <path fill="#104155" d="M1600 223q-52 0-103 35l-90 22-38 4 62 8 169-1ZM905 237l104-18 78 29 42-6 91 40-182 9Z"/>
+    <path fill="#09293b" d="M901 237l211 50 68 56 37 57H680Z"/>
+    <path fill="url(#arches)" d="M1090 318h510v82h-510Z"/>
+    <path stroke="#09293b" stroke-width="9" d="M1080 316h520"/>
+    <path fill="#ffcb88" d="M1197 309v-17h222q11 0 28 17Z"/>
+    <path fill="url(#windows)" d="M1204 296h218l7 7h-225Z"/>
+    <path stroke="#0d4353" stroke-width="3" d="M1268 292v17m78-17v17"/>
+    <path fill="#081f33" d="M520 400l216-55 113-51 97-64 70 34 52 36 65 6 86 94Zm813 0 124-39 70-39 73-20v98Z"/>
+    <g fill="#081f33">
+      <use href="#pine" transform="translate(949 195) scale(.95)"/><use href="#pine" transform="translate(982 217) scale(.82)"/>
+      <use href="#pine" transform="translate(916 229) scale(.65)"/><use href="#pine" transform="translate(1047 247) scale(.94)"/>
+      <use href="#pine" transform="translate(1082 270) scale(.6)"/><use href="#pine" transform="translate(1480 287) scale(.95)"/>
+      <use href="#pine" transform="translate(1511 273) scale(1.1)"/><use href="#pine" transform="translate(1550 210) scale(1.6)"/>
+      <use href="#pine" transform="translate(1590 232) scale(1.25)"/>
+    </g>
+
+    <!-- Route and aircraft -->
+    <path d="M833 275Q898 76 1113 56" stroke="#9ef5df" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="9 13" fill="none"/>
+    <circle cx="833" cy="275" r="14" stroke="#83edd5" stroke-width="2" fill="#0c4051"/>
+    <circle cx="833" cy="275" r="6" fill="#92f8d9"/>
+    <path fill="#fff9e8" transform="translate(1136 54) rotate(-8)" d="M48 0q-4-7-20-7H9l-31-35h-10l16 36-21 2-11-11h-6l5 15-5 15h6l11-11 21 2-16 36h10L9 7h19q16 0 20-7Z"/>
+
+    <g font-family="Segoe UI,Arial,sans-serif">
+      <g transform="translate(73 73)" fill="none" stroke="#85eed1" stroke-width="3.5" stroke-linejoin="round">
+        <path d="M0 5 14 0l15 5 14-5v29l-14 5-15-5-14 5Zm14-5v29M29 5v29"/>
+      </g>
+      <text x="136" y="99" fill="#92efd6" font-size="24" font-weight="700" letter-spacing="4">PTP  /  JOURNEY API</text>
+      <text x="68" y="209" font-size="81" font-weight="700" letter-spacing="-3" fill="#f6fbff">Personal Travel Plan</text>
+      <g transform="translate(74 262)" fill="#102f47" stroke="#487082" stroke-width="1.6">
+        <rect width="236" height="53" rx="13"/><rect x="250" width="170" height="53" rx="13"/>
+        <rect x="434" width="166" height="53" rx="13"/><rect x="614" width="107" height="53" rx="13"/>
+        <g fill="#e2f7ff" stroke="none" text-anchor="middle" font-size="24" font-weight="600">
+          <text x="118" y="35">ASP.NET Core 10</text><text x="335" y="35">EF Core 10</text>
+          <text x="517" y="35">SQL Server</text><text x="667" y="35">NUnit</text>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>
